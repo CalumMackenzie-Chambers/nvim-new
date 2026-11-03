@@ -1,114 +1,114 @@
--- vb-ls (CoolCoderSuper/visualbasic-language-server) config.
+-- vb-ls >= 0.4.0 (CoolCoderSuper/vb-ls): a patched fork of Microsoft's Roslyn
+-- language server with Visual Basic support. Install/upgrade:
+--   dotnet tool update -g vb-ls        (needs the .NET 10 runtime)
 --
--- This file is only loaded when init.lua enables vb_ls, which it skips on
--- non-Windows platforms. Still, be defensive about path discovery so the
--- config works on any Windows machine, not just the one it was authored on.
+-- It speaks the same protocol as roslyn.nvim's server: after `initialize` the
+-- client must send `solution/open` (or `project/open`), and the server tells
+-- us when loading is done via `workspace/projectInitializationComplete`.
 --
--- Three non-obvious things handled below;
---
--- 1. vb-ls's own RoslynHelpers.findAndLoadSolutionOnDir uses the *process CWD*
---    to locate a .sln / .vbproj (it ignores the LSP rootUri). If nvim was
---    launched from anywhere other than a VB project root, the server crashes.
---    We wrap `cmd` as a function so we can set the child process's cwd to the
---    workspace root resolved by `root_dir`.
---
--- 2. Roslyn's BuildHost-net472 does
---    `MSBuildLocator.QueryVisualStudioInstances().OrderByDescending(Version).First()`
---    for classic (non-SDK) projects. If a newer VS install (e.g. VS 18) exists
---    alongside VS 2022 Build Tools, BuildHost picks the newer one and crashes
---    with a TypeInitializationException for Microsoft.Build.Shared.XMakeElements
---    (the net472 BuildHost.exe.config binding-redirects to MSBuild 15.1).
---    Fix: set VSINSTALLDIR + VSCMD_VER so MSBuildLocator yields a "DevConsole"
---    instance pointing at VS 2022 Build Tools, with VSCMD_VER higher than any
---    real installed VS so the DevConsole entry wins OrderByDescending.
---
--- 3. root_markers does NOT support globs, so a literal list like
---    { '*.sln', '*.vbproj' } never matches anything. Use a function-form
---    root_dir that matches by extension, with .git / web.config fallback.
+-- None of the 0.3.0 workarounds are needed any more: the solution comes from
+-- solution/open (not the process cwd), and the bundled BuildHost loads classic
+-- WebForms .vbproj files with VS 18 + VS 2022 Build Tools side by side, so the
+-- VSINSTALLDIR/VSCMD_VER env pinning is gone.
 
--- Locate VS 2022 Build Tools via vswhere.exe (shipped with any VS Installer).
--- Returns the install path with forward slashes, or nil if not found.
-local function find_vs_buildtools()
-  local vswhere = 'C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe'
-  if vim.fn.executable(vswhere) ~= 1 then
-    return nil
+local function is_sln(name) return name:match('%.slnx?$') ~= nil end
+local function is_proj(name) return name:match('%.vbproj$') ~= nil or name:match('%.csproj$') ~= nil end
+
+-- Pick the .sln in `root` that references the buffer's nearest project
+-- (eComV4 has both eComV4.sln and Deploy.sln at the root).
+local function pick_solution(root, bufnr)
+  local slns = {}
+  for name, type in vim.fs.dir(root) do
+    if type == 'file' and is_sln(name) then table.insert(slns, vim.fs.joinpath(root, name)) end
   end
-  local out = vim.fn.system({
-    vswhere,
-    '-products', 'Microsoft.VisualStudio.Product.BuildTools',
-    '-latest',
-    '-property', 'installationPath',
-  })
-  if vim.v.shell_error ~= 0 then
-    return nil
+  if #slns <= 1 then return slns[1] end
+
+  local fname = vim.api.nvim_buf_get_name(bufnr)
+  local proj_dir = vim.fs.root(fname, is_proj)
+  if proj_dir then
+    for name, type in vim.fs.dir(proj_dir) do
+      if type == 'file' and is_proj(name) then
+        for _, sln in ipairs(slns) do
+          local text = table.concat(vim.fn.readfile(sln), '\n')
+          if text:find(name, 1, true) then return sln end
+        end
+      end
+    end
   end
-  out = vim.trim(out or '')
-  if out == '' then
-    return nil
+  -- Fall back to the solution named after the root folder, then the first one.
+  local base = vim.fs.basename(root):lower()
+  for _, sln in ipairs(slns) do
+    if vim.fs.basename(sln):lower():match('^' .. vim.pesc(base) .. '%.') then return sln end
   end
-  return (out:gsub('\\', '/'))
+  return slns[1]
 end
-
--- Build the env block that pins MSBuild discovery to VS 2022 Build Tools.
--- If BuildTools isn't installed, return nil — vb-ls will fall back to dotnet
--- SDK MSBuild (which works for SDK-style projects but not classic WebForms).
-local function build_msbuild_env()
-  local root = find_vs_buildtools()
-  if not root then
-    vim.notify(
-      'vb-ls: VS 2022 Build Tools not found. Run :checkhealth vb_ls for details.',
-      vim.log.levels.WARN
-    )
-    return nil
-  end
-  return {
-    VSINSTALLDIR        = root,
-    -- Higher than any real VS version so the DevConsole instance beats it
-    -- in Roslyn BuildHost's OrderByDescending(Version) sort.
-    VSCMD_VER           = '99.99.99',
-    VisualStudioVersion = '17.0',
-    MSBUILD_EXE_PATH    = root .. '/MSBuild/Current/Bin/MSBuild.exe',
-  }
-end
-
-local cmd_env = build_msbuild_env()
 
 return {
-  cmd = function(dispatchers, config)
-    return vim.lsp.rpc.start({ 'vb-ls' }, dispatchers, {
-      cwd = config.root_dir,
-      env = cmd_env,
-    })
-  end,
-
+  cmd = {
+    'vb-ls',
+    '--logLevel=Information',
+    '--extensionLogDirectory=' .. vim.fs.dirname(vim.lsp.log.get_filename()),
+    '--stdio',
+  },
   filetypes = { 'vbnet' },
 
+  -- root_markers can't glob, so match by extension: prefer the .sln folder,
+  -- then the project folder.
   root_dir = function(bufnr, on_dir)
     local fname = vim.api.nvim_buf_get_name(bufnr)
-    local root = vim.fs.root(fname, function(name)
-      return name:match('%.sln$') or name:match('%.vbproj$')
-    end) or vim.fs.root(fname, { '.git', 'web.config' })
-    on_dir(root or vim.fs.dirname(fname))
+    local root = vim.fs.root(fname, is_sln) or vim.fs.root(fname, is_proj)
+    if root then on_dir(root) end
   end,
 
-  init_options = {
-    AutomaticWorkspaceInit = true,
-  },
+  -- Roslyn keys VB documents off languageId "vb" (Neovim would send "vbnet").
+  get_language_id = function() return 'vb' end,
 
-  settings = {
-    vb = {
-      applyFormattingOptions = false,
-    },
-  },
-
-  -- vb-ls is heavy; disable noisy/expensive features at the protocol level.
+  -- Roslyn registers its pull-diagnostic sources dynamically.
   capabilities = {
-    textDocument = {
-      formatting       = { dynamicRegistration = false },
-      rangeFormatting  = { dynamicRegistration = false },
-      onTypeFormatting = { dynamicRegistration = false },
-      inlayHint        = { dynamicRegistration = false },
-      colorProvider    = { dynamicRegistration = false },
-    },
+    textDocument = { diagnostic = { dynamicRegistration = true } },
+  },
+
+  -- Each didChange re-pulls every diagnostic source. On a 7.5k-line file the
+  -- compiler source returns ~2k items (~650KB) per pull, so batch keystrokes.
+  -- Must live here, not in a FileType autocmd: changetracking reads it when a
+  -- client attaches to a buffer.
+  flags = { debounce_text_changes = 500 },
+
+  on_init = function(client)
+    local root = client.config.root_dir
+    if not root then return end
+    local sln = pick_solution(root, vim.api.nvim_get_current_buf())
+    if sln then
+      client:notify('solution/open', { solution = vim.uri_from_fname(sln) })
+      return
+    end
+    local projects = {}
+    for name, type in vim.fs.dir(root) do
+      if type == 'file' and is_proj(name) then
+        table.insert(projects, vim.uri_from_fname(vim.fs.joinpath(root, name)))
+      end
+    end
+    if #projects > 0 then client:notify('project/open', { projects = projects }) end
+  end,
+
+  handlers = {
+    -- Diagnostics pulled before the solution finished loading are stale (only
+    -- the analyzer subset), so re-pull once loading is done. Neovim's own
+    -- on_refresh() can't be used: Roslyn advertises workspace diagnostics, so
+    -- it would take the workspace/diagnostic path and skip open buffers.
+    ['workspace/projectInitializationComplete'] = function(_, _, ctx)
+      vim.schedule(function()
+        local client = vim.lsp.get_client_by_id(ctx.client_id)
+        if not client then return end
+        -- _refresh is private Neovim API; if it ever disappears, diagnostics
+        -- still appear after the first edit, they just aren't pre-filled.
+        local refresh = vim.lsp.diagnostic._refresh
+        if type(refresh) ~= 'function' then return end
+        for bufnr in pairs(client.attached_buffers) do
+          pcall(refresh, bufnr, client.id)
+        end
+      end)
+      return vim.NIL
+    end,
   },
 }
