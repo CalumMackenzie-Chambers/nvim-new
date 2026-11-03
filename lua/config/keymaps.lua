@@ -1,11 +1,21 @@
 local map = vim.api.nvim_set_keymap
 
-vim.keymap.del('n', 'grn')
-vim.keymap.del('n', 'gra')
-vim.keymap.del('v', 'gra')
-vim.keymap.del('n', 'grr')
-vim.keymap.del('n', 'gri')
-vim.keymap.del('n', 'grt')
+-- The Neovim 0.12 LSP defaults are kept (grn, gra, grr, gri, grt, gO);
+-- see lua/config/lsp.lua.
+
+-- Double <Esc> leaves terminal mode (a single <Esc> still reaches the program).
+vim.keymap.set('t', '<Esc><Esc>', [[<C-\><C-n>]], { desc = 'Exit terminal mode' })
+
+-- Marked files (harpoon replacement, lua/util/marks.lua).
+-- Workman home row right hand: n, e, o, i for files 1-4.
+vim.keymap.set('n', '<leader>ha', function() require('util.marks').add() end,
+  { desc = 'Mark file' })
+vim.keymap.set('n', '<leader>ht', function() require('util.marks').menu() end,
+  { desc = 'Marked files menu' })
+for i, key in ipairs({ 'n', 'e', 'o', 'i' }) do
+  vim.keymap.set('n', '<leader>h' .. key, function() require('util.marks').select(i) end,
+    { desc = 'Marked file ' .. i })
+end
 
 -- Move windows with crtl + hjkl
 map("n", "<C-h>", "<C-w>h", { noremap = true })

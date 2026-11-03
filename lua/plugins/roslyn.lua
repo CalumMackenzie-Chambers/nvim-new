@@ -10,16 +10,10 @@ return {
       },
     })
 
-    local cmd = {
-      'roslyn',
-      '--stdio',
-      '--logLevel=Information',
-      '--extensionLogDirectory=' .. vim.fs.dirname(vim.lsp.log.get_filename()),
-    }
-
+    -- cmd and filetypes come from roslyn.nvim: it finds the
+    -- `roslyn-language-server` dotnet tool on PATH (daemon mode, shared
+    -- between nvim instances) and attaches to cs + razor (Blazor, cohosted).
     vim.lsp.config('roslyn', {
-      filetypes = { 'cs' },
-      cmd = cmd,
       settings = {
         ['csharp|inlay_hints'] = {
           csharp_enable_inlay_hints_for_implicit_object_creation = true,

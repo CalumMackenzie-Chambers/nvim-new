@@ -20,30 +20,21 @@ end
 vim.filetype.add({
   extension = {
     templ = 'templ',
-    aspx = 'html',
-    ascx = 'html',
-    Master = 'html',
-    master = 'html',
+    -- WebForms markup gets its own filetype so formatters/LSPs can target it
+    -- precisely; it is still highlighted with the HTML parser (below).
+    aspx = 'aspx',
+    ascx = 'aspx',
+    Master = 'aspx',
+    master = 'aspx',
+    axaml = 'xml', -- Avalonia
     postcss = 'css',
     vb = 'vbnet',
   },
 })
+vim.treesitter.language.register('html', 'aspx')
 
-local is_windows = vim.fn.has('win32') == 1
-
+-- Options, keymaps, plugins, then LSP (lua/config/lsp.lua).
 require('config')
-
-vim.lsp.config('*', { root_markers = { '.git' } })
-
-local servers = { 'luals' }
-if is_windows then
-  -- vb-ls is a .NET tool wired to Visual Studio's MSBuild for loading classic
-  -- WebForms .vbproj/.sln; it is only useful on Windows.
-  table.insert(servers, 'vb_ls')
-end
-vim.lsp.enable(servers)
--- roslyn is enabled by lua/plugins/roslyn.lua after the plugin loads (it
--- registers its own vim.lsp.config and calls vim.lsp.enable('roslyn')).
 
 vim.cmd.packadd('nvim.undotree')
 vim.keymap.set('n', '<leader>u', '<cmd>Undotree<cr>', { desc = 'Undo tree' })

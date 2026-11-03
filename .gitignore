@@ -7,3 +7,6 @@ foo.*
 *.log
 data
 env/
+
+# Claude Code local state (agent worktrees)
+.claude/

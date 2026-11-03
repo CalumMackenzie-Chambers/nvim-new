@@ -1,8 +1,13 @@
 return {
   src = 'https://github.com/nvim-mini/mini.ai',
+  deps = {
+    -- Provides the `textobjects` queries (@function.outer etc.) that the
+    -- treesitter specs below rely on. Queries only; no setup needed.
+    { src = 'https://github.com/nvim-treesitter/nvim-treesitter-textobjects', version = 'main' },
+  },
   setup = function()
     local ai = require('mini.ai')
-    require('mini.ai').setup({
+    ai.setup({
       n_lines = 500,
       custom_textobjects = {
         o = ai.gen_spec.treesitter({
@@ -20,6 +25,18 @@ return {
         u = ai.gen_spec.function_call(),
         U = ai.gen_spec.function_call({ name_pattern = '[%w_]' }),
       },
+    })
+
+    -- VB has no treesitter parser: use indentation-based Sub/Class/block
+    -- objects instead (af/if, ac/ic, ao/io). They search the whole buffer,
+    -- so lift the n_lines limit for these huge files.
+    vim.api.nvim_create_autocmd('FileType', {
+      pattern = 'vbnet',
+      callback = function(ev)
+        local cfg = require('util.vb_textobjects').config()
+        cfg.n_lines = 100000
+        vim.b[ev.buf].miniai_config = cfg
+      end,
     })
   end,
 }
