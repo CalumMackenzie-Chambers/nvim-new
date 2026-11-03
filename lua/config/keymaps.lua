@@ -45,22 +45,15 @@ map("v", "<S-l>", "$", { noremap = true })
 map("n", "j", "v:count == 0 ? 'gj' : 'j'", { noremap = true, expr = true, silent = true })
 map("n", "k", "v:count == 0 ? 'gk' : 'k'", { noremap = true, expr = true, silent = true })
 
-local project_runner = require('util.project_runner')
-
-vim.keymap.set('n', '<leader><leader>', project_runner.show_run_menu, {
-  noremap = true,
-  silent = true,
-  desc = 'Show project run menu'
-})
-
-vim.keymap.set('n', '<leader>rd', project_runner.run_default, {
-  noremap = true,
-  silent = true,
-  desc = 'Run default project command'
-})
-
-vim.keymap.set('n', '<leader>rc', project_runner.create_example_config, {
-  noremap = true,
-  silent = true,
-  desc = 'Create example run config'
-})
+-- Project runner (lua/runner; command sets in runners/*.lua and <repo>/.neovim/run.lua)
+local function runner(fn)
+  return function()
+    require('runner')[fn]()
+  end
+end
+vim.keymap.set('n', '<leader><leader>', runner('pick'), { desc = 'Run: pick command' })
+vim.keymap.set('n', '<leader>rr', runner('rerun'), { desc = 'Run: rerun last' })
+vim.keymap.set('n', '<leader>rd', runner('run_default'), { desc = 'Run: default command' })
+vim.keymap.set('n', '<leader>ro', runner('toggle_output'), { desc = 'Run: toggle output' })
+vim.keymap.set('n', '<leader>rs', runner('stop'), { desc = 'Run: stop' })
+vim.keymap.set('n', '<leader>re', runner('edit'), { desc = 'Run: edit config' })
