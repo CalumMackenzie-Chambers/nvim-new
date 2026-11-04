@@ -6,6 +6,10 @@ local map = vim.api.nvim_set_keymap
 -- Double <Esc> leaves terminal mode (a single <Esc> still reaches the program).
 vim.keymap.set('t', '<Esc><Esc>', [[<C-\><C-n>]], { desc = 'Exit terminal mode' })
 
+-- Markup <-> code-behind (aspx/aspx.vb, razor/razor.cs, axaml/axaml.cs).
+vim.keymap.set('n', '<leader>a', function() require('util.alternate').toggle() end,
+  { desc = 'Alternate (code-behind)' })
+
 -- Marked files (harpoon replacement, lua/util/marks.lua).
 -- Workman home row right hand: n, e, o, i for files 1-4.
 vim.keymap.set('n', '<leader>ha', function() require('util.marks').add() end,
