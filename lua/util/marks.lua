@@ -8,8 +8,13 @@ local M = {}
 
 local store_path = vim.fs.joinpath(vim.fn.stdpath('data'), 'marks.json')
 
-local function root()
-  return vim.fs.normalize(vim.fs.root(0, '.git') or vim.fn.getcwd())
+-- `from` is a buffer or path to search up from (default: current buffer).
+local function root(from)
+  return vim.fs.normalize(vim.fs.root(from or 0, '.git') or vim.fn.getcwd())
+end
+
+local function changed()
+  vim.api.nvim_exec_autocmds('User', { pattern = 'MarksChanged', modeline = false })
 end
 
 local function read_store()
@@ -65,16 +70,24 @@ function M.add()
   end
   table.insert(list, rel)
   set_list(list)
+  changed()
   vim.notify(('marks: #%d %s'):format(#list, rel))
 end
 
+-- Absolute paths of the marks for the project containing `dir`, in order.
+function M.paths(dir)
+  local r = root(dir)
+  return vim.tbl_map(function(item)
+    return item:match('^%a:') and item or vim.fs.joinpath(r, item)
+  end, read_store()[r] or {})
+end
+
 function M.select(i)
-  local item = get_list()[i]
-  if not item then
+  local path = M.paths()[i]
+  if not path then
     vim.notify('marks: nothing at #' .. i, vim.log.levels.WARN)
     return
   end
-  local path = item:match('^%a:') and item or vim.fs.joinpath(root(), item)
   vim.cmd.edit(vim.fn.fnameescape(path))
 end
 
@@ -108,6 +121,7 @@ function M.menu()
     data[proj] = #lines > 0 and lines or nil
     write_store(data)
     vim.bo[buf].modified = false
+    changed()
   end
 
   local function close()
