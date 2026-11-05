@@ -66,6 +66,7 @@ end
 
 return {
   src = 'https://github.com/nvim-tree/nvim-tree.lua',
+  deps = { 'https://github.com/nvim-tree/nvim-web-devicons' }, -- icons for tree, fzf, statusline
   setup = function()
     vim.g.loaded_netrw = 1
     vim.g.loaded_netrwPlugin = 1
