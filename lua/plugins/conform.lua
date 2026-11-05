@@ -28,8 +28,13 @@ return {
       default_format_opts = {
         lsp_format = 'fallback',
       },
-      format_on_save = false,
+      format_on_save = function(buf) return require('util.format').on_save(buf) end,
     })
+
+    vim.api.nvim_create_user_command('FormatOnSaveToggle', function()
+      vim.g.format_on_save = vim.g.format_on_save == false
+      vim.notify('format on save: ' .. (vim.g.format_on_save and 'on' or 'off'))
+    end, { desc = 'Toggle format on save (all buffers)' })
 
     vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"
 
