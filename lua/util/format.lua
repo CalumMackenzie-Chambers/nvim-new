@@ -49,4 +49,10 @@ local function format_on_save(buf)
   return { timeout_ms = 2000, lsp_format = 'never' }
 end
 
-return { on_save = format_on_save }
+return {
+  on_save = format_on_save,
+  -- Does the project containing `buf` opt in to formatter `name`?
+  opted_in = function(buf, name)
+    return opted_in[name] ~= nil and opted_in[name](buf)
+  end,
+}
