@@ -3,17 +3,24 @@
 -- shared repos without one (eComV4) never get whole-file reformat diffs.
 -- rustfmt and stylua are the norm for Rust / this config, so always run.
 local function file_contains(path, needle)
-  if not vim.uv.fs_stat(path) then return false end
+  if not vim.uv.fs_stat(path) then
+    return false
+  end
   return table.concat(vim.fn.readfile(path), '\n'):find(needle, 1, true) ~= nil
 end
 
 -- vim.fs.root (upward search) calls these with (base name, containing dir).
 local opted_in = {
-  rustfmt = function() return true end,
-  stylua = function() return true end,
+  rustfmt = function()
+    return true
+  end,
+  stylua = function()
+    return true
+  end,
   prettier = function(buf)
     return vim.fs.root(buf, function(name, dir)
-      return name:match('^%.prettierrc') ~= nil or name:match('^prettier%.config%.') ~= nil
+      return name:match('^%.prettierrc') ~= nil
+        or name:match('^prettier%.config%.') ~= nil
         or (name == 'package.json' and file_contains(dir .. '/package.json', '"prettier"'))
     end) ~= nil
   end,
@@ -26,12 +33,18 @@ local opted_in = {
 }
 
 local function format_on_save(buf)
-  if vim.g.format_on_save == false or vim.b[buf].format_on_save == false then return end
+  if vim.g.format_on_save == false or vim.b[buf].format_on_save == false then
+    return
+  end
   local names = require('conform').list_formatters_to_run(buf)
-  if #names == 0 then return end -- no LSP fallback on save
+  if #names == 0 then
+    return
+  end -- no LSP fallback on save
   for _, f in ipairs(names) do
     local check = opted_in[f.name]
-    if not (check and check(buf)) then return end
+    if not (check and check(buf)) then
+      return
+    end
   end
   return { timeout_ms = 2000, lsp_format = 'never' }
 end

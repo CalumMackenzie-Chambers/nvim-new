@@ -7,8 +7,12 @@ local M = {}
 local h = vim.health
 
 local function run(cmd)
-  local ok, res = pcall(function() return vim.system(cmd, { text = true }):wait() end)
-  if not ok or res.code ~= 0 then return nil end
+  local ok, res = pcall(function()
+    return vim.system(cmd, { text = true }):wait()
+  end)
+  if not ok or res.code ~= 0 then
+    return nil
+  end
   return vim.trim(res.stdout or '')
 end
 
@@ -24,8 +28,10 @@ function M.check()
     if not version then
       h.warn('could not read the vb-ls version from `dotnet tool list -g`')
     elseif vim.version.lt(vim.version.parse(version), { 0, 4, 0 }) then
-      h.error(('vb-ls %s is too old; lsp/vb_ls.lua targets >= 0.4.0'):format(version),
-        { 'dotnet tool update -g vb-ls' })
+      h.error(
+        ('vb-ls %s is too old; lsp/vb_ls.lua targets >= 0.4.0'):format(version),
+        { 'dotnet tool update -g vb-ls' }
+      )
     else
       h.ok('version ' .. version)
     end
@@ -47,8 +53,7 @@ function M.check()
     h.info('no vb_ls client running (open a .vb file inside a solution)')
   end
   for _, c in ipairs(clients) do
-    h.ok(('client %d, root %s, %d buffer(s)'):format(c.id, c.root_dir or '?',
-      vim.tbl_count(c.attached_buffers)))
+    h.ok(('client %d, root %s, %d buffer(s)'):format(c.id, c.root_dir or '?', vim.tbl_count(c.attached_buffers)))
   end
 end
 

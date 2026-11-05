@@ -5,10 +5,13 @@ local disabled_builtins = {
   'gzip',
   'matchit',
   'matchparen',
-  'netrw', 'netrwPlugin',
-  'tar', 'tarPlugin',
+  'netrw',
+  'netrwPlugin',
+  'tar',
+  'tarPlugin',
   'tutor',
-  'zip', 'zipPlugin',
+  'zip',
+  'zipPlugin',
 }
 for _, plugin in ipairs(disabled_builtins) do
   vim.g['loaded_' .. plugin] = 1

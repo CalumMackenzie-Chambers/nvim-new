@@ -26,51 +26,75 @@ end
 
 local function refresh_branch(buf)
   local root = root_of(buf)
-  if not root then return end
+  if not root then
+    return
+  end
   vim.system({ 'git', '-C', root, 'rev-parse', '--abbrev-ref', 'HEAD' }, { text = true }, function(res)
     local branch = res.code == 0 and vim.trim(res.stdout) or nil
     if branches[root] ~= branch then
       branches[root] = branch
-      vim.schedule(function() vim.cmd.redrawstatus() end)
+      vim.schedule(function()
+        vim.cmd.redrawstatus()
+      end)
     end
   end)
 end
 
-local function hl(group, text) return ('%%#%s#%s'):format(group, text) end
+local function hl(group, text)
+  return ('%%#%s#%s'):format(group, text)
+end
 
 -- Path relative to the project root (or home), with forward slashes.
 local function file(root)
   local buf = vim.api.nvim_get_current_buf()
   local name = vim.api.nvim_buf_get_name(buf)
-  if vim.bo.filetype == 'NvimTree' then return hl('StlText', 'file tree') end
-  if vim.bo.filetype == 'nvim-undotree' then return hl('StlText', 'undo tree') end
-  if name == '' then return hl('StlText', '[No Name]') end
+  if vim.bo.filetype == 'NvimTree' then
+    return hl('StlText', 'file tree')
+  end
+  if vim.bo.filetype == 'nvim-undotree' then
+    return hl('StlText', 'undo tree')
+  end
+  if name == '' then
+    return hl('StlText', '[No Name]')
+  end
   name = vim.fs.normalize(name)
   local r = root and vim.fs.normalize(root) .. '/'
   if r and name:lower():sub(1, #r) == r:lower() then
     name = name:sub(#r + 1)
-    if name == '' then name = './' end
+    if name == '' then
+      name = './'
+    end
   else
     name = vim.fs.normalize(vim.fn.fnamemodify(name, ':~'))
   end
   local ok, icons = pcall(require, 'nvim-web-devicons')
   local icon, icon_hl = '', 'StlDim'
-  if ok then icon, icon_hl = icons.get_icon(name, nil, { default = true }) end
+  if ok then
+    icon, icon_hl = icons.get_icon(name, nil, { default = true })
+  end
   local flags = (vim.bo.modified and ' [+]' or '') .. (vim.bo.readonly and ' [RO]' or '')
   return hl(icon_hl or 'StlDim', icon .. ' ') .. hl('StlText', name .. flags)
 end
 
 local function lsp()
-  local names = vim.tbl_map(function(c) return c.name end, vim.lsp.get_clients({ bufnr = 0 }))
+  local names = vim.tbl_map(function(c)
+    return c.name
+  end, vim.lsp.get_clients({ bufnr = 0 }))
   return #names > 0 and hl('StlLsp', '󰒋 ' .. table.concat(names, ', ')) or ''
 end
 
 local function encoding()
   local enc = vim.bo.fileencoding ~= '' and vim.bo.fileencoding or vim.o.encoding
   local parts = {}
-  if vim.bo.bomb then table.insert(parts, 'BOM') end
-  if enc ~= 'utf-8' then table.insert(parts, enc:upper()) end
-  if vim.bo.fileformat ~= 'unix' then table.insert(parts, vim.bo.fileformat:upper()) end
+  if vim.bo.bomb then
+    table.insert(parts, 'BOM')
+  end
+  if enc ~= 'utf-8' then
+    table.insert(parts, enc:upper())
+  end
+  if vim.bo.fileformat ~= 'unix' then
+    table.insert(parts, vim.bo.fileformat:upper())
+  end
   local warn = vim.bo.bomb or enc ~= 'utf-8'
   return #parts > 0 and hl(warn and 'StlWarn' or 'StlDim', table.concat(parts, ' ')) or ''
 end
@@ -95,7 +119,12 @@ function M.render()
     hl('StlDim', os.date('%H:%M') .. ' '),
   }
   local function join(parts)
-    return table.concat(vim.tbl_filter(function(p) return p and p ~= '' end, parts), '  ')
+    return table.concat(
+      vim.tbl_filter(function(p)
+        return p and p ~= ''
+      end, parts),
+      '  '
+    )
   end
   return join(left) .. '%#StlText#%=' .. join(right)
 end
@@ -129,14 +158,20 @@ function M.setup()
   vim.api.nvim_create_autocmd('ColorScheme', { group = group, callback = set_highlights })
   vim.api.nvim_create_autocmd({ 'BufEnter', 'FocusGained', 'DirChanged', 'ShellCmdPost', 'TermLeave' }, {
     group = group,
-    callback = function(args) refresh_branch(args.buf) end,
+    callback = function(args)
+      refresh_branch(args.buf)
+    end,
   })
   vim.api.nvim_create_autocmd({ 'ModeChanged', 'LspAttach', 'LspDetach', 'DiagnosticChanged' }, {
     group = group,
-    callback = function() vim.cmd.redrawstatus() end,
+    callback = function()
+      vim.cmd.redrawstatus()
+    end,
   })
   -- Keep the clock current.
-  vim.fn.timer_start(30000, function() vim.cmd.redrawstatus() end, { ['repeat'] = -1 })
+  vim.fn.timer_start(30000, function()
+    vim.cmd.redrawstatus()
+  end, { ['repeat'] = -1 })
 end
 
 return M

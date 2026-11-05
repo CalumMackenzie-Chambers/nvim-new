@@ -16,8 +16,7 @@ prepend(vim.fs.joinpath(vim.fn.stdpath('data'), 'tools', 'node_modules', '.bin')
 
 -- winget's LuaLS package registers its root folder on PATH instead of bin/.
 if vim.env.LOCALAPPDATA then
-  local pattern = vim.fs.joinpath(vim.env.LOCALAPPDATA,
-    'Microsoft/WinGet/Packages/LuaLS.lua-language-server_*/bin')
+  local pattern = vim.fs.joinpath(vim.env.LOCALAPPDATA, 'Microsoft/WinGet/Packages/LuaLS.lua-language-server_*/bin')
   for _, dir in ipairs(vim.fn.glob(pattern, false, true)) do
     prepend(dir)
   end

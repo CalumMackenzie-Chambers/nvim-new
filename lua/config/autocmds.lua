@@ -1,42 +1,42 @@
 local function augroup(name)
-  return vim.api.nvim_create_augroup("calum_" .. name, { clear = true })
+  return vim.api.nvim_create_augroup('calum_' .. name, { clear = true })
 end
 
-local groupIncsearch = augroup("vimrc-incsearch-highlight")
+local groupIncsearch = augroup('vimrc-incsearch-highlight')
 
-vim.api.nvim_create_autocmd("CmdlineEnter", {
+vim.api.nvim_create_autocmd('CmdlineEnter', {
   group = groupIncsearch,
-  pattern = { "/", "?" },
-  command = "set hlsearch",
+  pattern = { '/', '?' },
+  command = 'set hlsearch',
 })
 
-vim.api.nvim_create_autocmd("CmdlineLeave", {
+vim.api.nvim_create_autocmd('CmdlineLeave', {
   group = groupIncsearch,
-  pattern = { "/", "?" },
-  command = "set nohlsearch",
+  pattern = { '/', '?' },
+  command = 'set nohlsearch',
 })
 
-vim.api.nvim_create_autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
-  group = augroup("checktime"),
-  command = "checktime",
+vim.api.nvim_create_autocmd({ 'FocusGained', 'TermClose', 'TermLeave' }, {
+  group = augroup('checktime'),
+  command = 'checktime',
 })
 
-vim.api.nvim_create_autocmd("TextYankPost", {
-  group = augroup("highlight_yank"),
+vim.api.nvim_create_autocmd('TextYankPost', {
+  group = augroup('highlight_yank'),
   callback = function()
     vim.hl.on_yank()
   end,
 })
 
-vim.api.nvim_create_autocmd({ "VimResized" }, {
-  group = augroup("resize_splits"),
+vim.api.nvim_create_autocmd({ 'VimResized' }, {
+  group = augroup('resize_splits'),
   callback = function()
-    vim.cmd("tabdo wincmd =")
+    vim.cmd('tabdo wincmd =')
   end,
 })
 
-vim.api.nvim_create_autocmd("BufReadPost", {
-  group = augroup("last_loc"),
+vim.api.nvim_create_autocmd('BufReadPost', {
+  group = augroup('last_loc'),
   callback = function()
     local mark = vim.api.nvim_buf_get_mark(0, '"')
     local lcount = vim.api.nvim_buf_line_count(0)
@@ -46,32 +46,32 @@ vim.api.nvim_create_autocmd("BufReadPost", {
   end,
 })
 
-vim.api.nvim_create_autocmd("FileType", {
-  group = augroup("close_with_q"),
-  pattern = { "help", "man", "qf", "checkhealth", "nvim-undotree" },
+vim.api.nvim_create_autocmd('FileType', {
+  group = augroup('close_with_q'),
+  pattern = { 'help', 'man', 'qf', 'checkhealth', 'nvim-undotree' },
   callback = function(event)
     vim.bo[event.buf].buflisted = false
-    vim.keymap.set("n", "q", "<cmd>close<cr>", { buffer = event.buf, silent = true })
+    vim.keymap.set('n', 'q', '<cmd>close<cr>', { buffer = event.buf, silent = true })
   end,
 })
 
-vim.api.nvim_create_autocmd("FileType", {
-  group = augroup("wrap_spell"),
-  pattern = { "gitcommit", "markdown" },
+vim.api.nvim_create_autocmd('FileType', {
+  group = augroup('wrap_spell'),
+  pattern = { 'gitcommit', 'markdown' },
   callback = function()
     vim.opt_local.wrap = true
     vim.opt_local.spell = true
   end,
 })
 
-vim.api.nvim_create_autocmd({ "BufWritePre" }, {
-  group = augroup("auto_create_dir"),
+vim.api.nvim_create_autocmd({ 'BufWritePre' }, {
+  group = augroup('auto_create_dir'),
   callback = function(event)
-    if event.match:match("^%w%w+://") then
+    if event.match:match('^%w%w+://') then
       return
     end
     local file = vim.uv.fs_realpath(event.match) or event.match
-    vim.fn.mkdir(vim.fn.fnamemodify(file, ":p:h"), "p")
+    vim.fn.mkdir(vim.fn.fnamemodify(file, ':p:h'), 'p')
   end,
 })
 -- LSP keymaps live in lua/config/lsp.lua.

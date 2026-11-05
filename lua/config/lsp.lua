@@ -19,7 +19,13 @@ vim.lsp.config('tailwindcss', {
 local servers = {
   'luals',
   -- storefront: Astro + Solid + TypeScript
-  'ts_ls', 'astro', 'tailwindcss', 'eslint', 'html', 'cssls', 'jsonls',
+  'ts_ls',
+  'astro',
+  'tailwindcss',
+  'eslint',
+  'html',
+  'cssls',
+  'jsonls',
   -- rust / bevy
   'rust_analyzer',
 }
@@ -52,7 +58,8 @@ vim.api.nvim_create_autocmd('LspAttach', {
 vim.api.nvim_create_autocmd('FileType', {
   pattern = 'aspx',
   callback = function(args)
-    vim.keymap.set('n', 'gd', function() require('util.aspx').definition() end,
-      { buffer = args.buf, desc = 'Go to code-behind definition' })
+    vim.keymap.set('n', 'gd', function()
+      require('util.aspx').definition()
+    end, { buffer = args.buf, desc = 'Go to code-behind definition' })
   end,
 })

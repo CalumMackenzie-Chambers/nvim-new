@@ -7,7 +7,9 @@ local M = {}
 local markup = { 'aspx', 'ascx', 'master', 'asmx', 'ashx', 'razor', 'cshtml', 'axaml', 'xaml' }
 local code = { '.vb', '.cs', '.designer.vb', '.designer.cs' }
 
-local function exists(path) return vim.uv.fs_stat(path) ~= nil end
+local function exists(path)
+  return vim.uv.fs_stat(path) ~= nil
+end
 
 function M.toggle()
   local file = vim.api.nvim_buf_get_name(0)
@@ -20,7 +22,9 @@ function M.toggle()
     if lower:sub(-#suffix) == suffix and vim.list_contains(markup, base_ext) then
       -- A designer file goes to its code-behind, not to the markup.
       local target = suffix:find('designer') and (base .. (suffix:gsub('%.designer', ''))) or base
-      if exists(target) then return vim.cmd.edit(vim.fn.fnameescape(target)) end
+      if exists(target) then
+        return vim.cmd.edit(vim.fn.fnameescape(target))
+      end
     end
   end
 
@@ -28,7 +32,9 @@ function M.toggle()
   local ext = (file:match('%.(%w+)$') or ''):lower()
   if vim.list_contains(markup, ext) then
     for _, suffix in ipairs({ '.vb', '.cs' }) do
-      if exists(file .. suffix) then return vim.cmd.edit(vim.fn.fnameescape(file .. suffix)) end
+      if exists(file .. suffix) then
+        return vim.cmd.edit(vim.fn.fnameescape(file .. suffix))
+      end
     end
   end
 

@@ -22,7 +22,7 @@ function M.resolve_effective_hl(name)
 
     local has_nonlink = false
     for k, _ in pairs(hl) do
-      if k ~= "link" then
+      if k ~= 'link' then
         has_nonlink = true
         break
       end
@@ -40,11 +40,11 @@ end
 function M.normalize_for_set(hl)
   local out = {}
   for k, v in pairs(hl) do
-    if k == "link" then
+    if k == 'link' then
       goto continue
     end
-    if (k == "fg" or k == "bg") and type(v) == "number" then
-      out[k] = string.format("#%06x", v)
+    if (k == 'fg' or k == 'bg') and type(v) == 'number' then
+      out[k] = string.format('#%06x', v)
     else
       out[k] = v
     end
@@ -59,16 +59,16 @@ function M.blend_colors(bg, fg, alpha)
   end
 
   local function hex_to_rgb(hex)
-    hex = hex:gsub("#", "")
+    hex = hex:gsub('#', '')
     return tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16)
   end
 
   local function rgb_to_hex(r, g, b)
-    return string.format("#%02x%02x%02x", math.floor(r + 0.5), math.floor(g + 0.5), math.floor(b + 0.5))
+    return string.format('#%02x%02x%02x', math.floor(r + 0.5), math.floor(g + 0.5), math.floor(b + 0.5))
   end
 
-  local bg_r, bg_g, bg_b = hex_to_rgb(string.format("#%06x", bg))
-  local fg_r, fg_g, fg_b = hex_to_rgb(string.format("#%06x", fg))
+  local bg_r, bg_g, bg_b = hex_to_rgb(string.format('#%06x', bg))
+  local fg_r, fg_g, fg_b = hex_to_rgb(string.format('#%06x', fg))
 
   local blended_r = bg_r * (1 - alpha) + fg_r * alpha
   local blended_g = bg_g * (1 - alpha) + fg_g * alpha
@@ -95,16 +95,16 @@ function M.create_derived_highlight(base_name, new_name, modifications)
 end
 
 function M.clear_sign_backgrounds(pattern)
-  local groups = vim.fn.getcompletion(pattern or "", "highlight")
+  local groups = vim.fn.getcompletion(pattern or '', 'highlight')
   for _, group in ipairs(groups) do
-    if group:match("^" .. (pattern or "")) then
+    if group:match('^' .. (pattern or '')) then
       local resolved = M.resolve_effective_hl(group)
       if resolved then
         local to_set = M.normalize_for_set(resolved)
-        to_set.bg = "none"
+        to_set.bg = 'none'
         vim.api.nvim_set_hl(0, group, to_set)
       else
-        vim.api.nvim_set_hl(0, group, { bg = "none" })
+        vim.api.nvim_set_hl(0, group, { bg = 'none' })
       end
     end
   end

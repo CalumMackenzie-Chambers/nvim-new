@@ -31,10 +31,16 @@ local function marks_decorator()
     local path = norm(node.absolute_path)
     local inside
     for i, m in ipairs(self.marks) do
-      if m == path then return { { str = keys[i] or tostring(i), hl = { 'DiagnosticWarn' } } } end
-      if not inside and m:sub(1, #path + 1) == path .. '/' then inside = true end
+      if m == path then
+        return { { str = keys[i] or tostring(i), hl = { 'DiagnosticWarn' } } }
+      end
+      if not inside and m:sub(1, #path + 1) == path .. '/' then
+        inside = true
+      end
     end
-    if inside then return { { str = '•', hl = { 'Comment' } } } end
+    if inside then
+      return { { str = '•', hl = { 'Comment' } } }
+    end
   end
 
   return Decorator
@@ -80,7 +86,17 @@ return {
       renderer = {
         group_empty = true,
         indent_markers = { enable = true },
-        decorators = { 'Git', 'Open', 'Hidden', 'Modified', 'Bookmark', 'Diagnostics', 'Copied', marks_decorator(), 'Cut' },
+        decorators = {
+          'Git',
+          'Open',
+          'Hidden',
+          'Modified',
+          'Bookmark',
+          'Diagnostics',
+          'Copied',
+          marks_decorator(),
+          'Cut',
+        },
       },
       diagnostics = { enable = true, show_on_dirs = true },
       filters = { dotfiles = false, custom = { '^.git$' } },
@@ -100,13 +116,17 @@ return {
 
     vim.cmd.packadd('nvim.undotree') -- built into Neovim, opt-in
     vim.keymap.set('n', '<leader>u', function()
-      if vim.bo.filetype ~= 'nvim-undotree' then api.tree.close() end
+      if vim.bo.filetype ~= 'nvim-undotree' then
+        api.tree.close()
+      end
       require('undotree').open({ command = 'topleft 35vnew' })
     end, { desc = 'Undo tree' })
 
     vim.api.nvim_create_autocmd('User', {
       pattern = 'MarksChanged',
-      callback = function() api.tree.reload() end,
+      callback = function()
+        api.tree.reload()
+      end,
     })
   end,
 }

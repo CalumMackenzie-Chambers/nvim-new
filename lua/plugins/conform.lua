@@ -5,30 +5,32 @@ return {
   setup = function()
     require('conform').setup({
       formatters_by_ft = {
-        lua             = { 'stylua' },
-        javascript      = web,
-        typescript      = web,
+        lua = { 'stylua' },
+        javascript = web,
+        typescript = web,
         javascriptreact = web,
         typescriptreact = web,
-        json            = web,
-        jsonc           = web,
-        html            = web,
-        css             = web,
-        scss            = web,
-        less            = web,
-        astro           = web,
-        markdown        = web,
-        yaml            = web,
-        graphql         = web,
-        cs              = { 'csharpier' },
-        rust            = { 'rustfmt' },
+        json = web,
+        jsonc = web,
+        html = web,
+        css = web,
+        scss = web,
+        less = web,
+        astro = web,
+        markdown = web,
+        yaml = web,
+        graphql = web,
+        cs = { 'csharpier' },
+        rust = { 'rustfmt' },
         -- WebForms markup: prettier and the html LSP both mangle <% %>.
-        aspx            = { lsp_format = 'never' },
+        aspx = { lsp_format = 'never' },
       },
       default_format_opts = {
         lsp_format = 'fallback',
       },
-      format_on_save = function(buf) return require('util.format').on_save(buf) end,
+      format_on_save = function(buf)
+        return require('util.format').on_save(buf)
+      end,
     })
 
     vim.api.nvim_create_user_command('FormatOnSaveToggle', function()

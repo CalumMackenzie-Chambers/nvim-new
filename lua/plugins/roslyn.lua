@@ -5,7 +5,7 @@ return {
 
     vim.filetype.add({
       extension = {
-        razor  = 'razor',
+        razor = 'razor',
         cshtml = 'razor',
       },
     })
@@ -40,7 +40,9 @@ return {
     -- semantic tokens (see token_mappings below).
     vim.api.nvim_create_autocmd('FileType', {
       pattern = 'cs',
-      callback = function() vim.treesitter.stop() end,
+      callback = function()
+        vim.treesitter.stop()
+      end,
     })
 
     local function setup_csharp_highlights()
@@ -55,33 +57,33 @@ return {
       pattern = '*.cs',
       callback = function()
         local token_mappings = {
-          ['method']                     = 'FunctionRegular',
-          ['extensionMethod']            = 'FunctionRegular',
-          ['class']                      = 'Type',
-          ['recordClass']                = 'Type',
-          ['struct']                     = 'Type',
-          ['interface']                  = 'TypeUnderlined',
-          ['enum']                       = 'Type',
-          ['delegate']                   = 'Type',
-          ['variable']                   = 'Identifier',
-          ['parameter']                  = '@parameter',
-          ['property']                   = 'Identifier',
-          ['field']                      = 'Identifier',
-          ['keyword']                    = 'Keyword',
-          ['controlKeyword']             = 'Keyword',
-          ['constant']                   = 'Constant',
-          ['enumMember']                 = 'Constant',
-          ['regexGrouping']              = 'Special',
-          ['namespace']                  = 'Namespace',
-          ['string']                     = 'String',
-          ['number']                     = 'Number',
-          ['comment']                    = 'Comment',
-          ['xmlDocComment']              = 'Comment',
-          ['xmlDocCommentName']          = 'Comment',
-          ['xmlDocCommentDelimiter']     = 'Comment',
+          ['method'] = 'FunctionRegular',
+          ['extensionMethod'] = 'FunctionRegular',
+          ['class'] = 'Type',
+          ['recordClass'] = 'Type',
+          ['struct'] = 'Type',
+          ['interface'] = 'TypeUnderlined',
+          ['enum'] = 'Type',
+          ['delegate'] = 'Type',
+          ['variable'] = 'Identifier',
+          ['parameter'] = '@parameter',
+          ['property'] = 'Identifier',
+          ['field'] = 'Identifier',
+          ['keyword'] = 'Keyword',
+          ['controlKeyword'] = 'Keyword',
+          ['constant'] = 'Constant',
+          ['enumMember'] = 'Constant',
+          ['regexGrouping'] = 'Special',
+          ['namespace'] = 'Namespace',
+          ['string'] = 'String',
+          ['number'] = 'Number',
+          ['comment'] = 'Comment',
+          ['xmlDocComment'] = 'Comment',
+          ['xmlDocCommentName'] = 'Comment',
+          ['xmlDocCommentDelimiter'] = 'Comment',
           ['xmlDocCommentAttributeName'] = 'Comment',
-          ['xmlDocCommentAttribute']     = 'Comment',
-          ['xmlDocCommentText']          = 'Comment',
+          ['xmlDocCommentAttribute'] = 'Comment',
+          ['xmlDocCommentText'] = 'Comment',
         }
 
         for token_type, hl_group in pairs(token_mappings) do

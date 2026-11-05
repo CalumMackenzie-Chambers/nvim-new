@@ -16,8 +16,8 @@
 
 local plugins_dir = vim.fn.stdpath('config') .. '/lua/plugins'
 
-local modules = {}      -- list of plugin module tables, in load order
-local specs   = {}      -- flat list of vim.pack specs
+local modules = {} -- list of plugin module tables, in load order
+local specs = {} -- flat list of vim.pack specs
 
 for _, file in ipairs(vim.fn.readdir(plugins_dir)) do
   local name = file:match('^(.+)%.lua$')
@@ -28,8 +28,8 @@ for _, file in ipairs(vim.fn.readdir(plugins_dir)) do
     elseif type(mod) == 'table' and mod.src then
       table.insert(modules, mod)
       table.insert(specs, {
-        src     = mod.src,
-        name    = mod.name,
+        src = mod.src,
+        name = mod.name,
         version = mod.version,
       })
       for _, dep in ipairs(mod.deps or {}) do
@@ -40,8 +40,7 @@ for _, file in ipairs(vim.fn.readdir(plugins_dir)) do
         end
       end
     else
-      vim.notify(('plugins/%s did not return a spec table'):format(name),
-        vim.log.levels.WARN)
+      vim.notify(('plugins/%s did not return a spec table'):format(name), vim.log.levels.WARN)
     end
   end
 end
@@ -52,8 +51,7 @@ for _, mod in ipairs(modules) do
   if type(mod.setup) == 'function' then
     local ok, err = pcall(mod.setup)
     if not ok then
-      vim.notify(('plugin setup failed (%s): %s')
-        :format(mod.name or mod.src, err), vim.log.levels.ERROR)
+      vim.notify(('plugin setup failed (%s): %s'):format(mod.name or mod.src, err), vim.log.levels.ERROR)
     end
   end
 end

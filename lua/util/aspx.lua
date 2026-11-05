@@ -8,25 +8,33 @@ local M = {}
 
 local function first_existing(paths)
   for _, p in ipairs(paths) do
-    if vim.uv.fs_stat(p) then return p end
+    if vim.uv.fs_stat(p) then
+      return p
+    end
   end
 end
 
 -- First line in `file` matching any of `patterns` (lower-cased line).
 local function find(file, patterns)
-  if not file then return end
+  if not file then
+    return
+  end
   for lnum, line in ipairs(vim.fn.readfile(file)) do
     local l = line:lower()
     for _, pat in ipairs(patterns) do
       local col = l:find(pat)
-      if col then return file, lnum, col end
+      if col then
+        return file, lnum, col
+      end
     end
   end
 end
 
 function M.definition()
   local word = vim.fn.expand('<cword>')
-  if word == '' then return end
+  if word == '' then
+    return
+  end
   local w = vim.pesc(word:lower())
   local markup = vim.api.nvim_buf_get_name(0)
   local designer = first_existing({ markup .. '.designer.vb', markup .. '.designer.cs' })

@@ -11,10 +11,28 @@ local M = {}
 
 local MODIFIERS = {}
 for _, w in ipairs({
-  'public', 'private', 'protected', 'friend', 'shared', 'overrides',
-  'overridable', 'overloads', 'notoverridable', 'mustoverride', 'async',
-  'iterator', 'partial', 'shadows', 'readonly', 'writeonly', 'default',
-  'static', 'widening', 'narrowing', 'custom', 'mustinherit',
+  'public',
+  'private',
+  'protected',
+  'friend',
+  'shared',
+  'overrides',
+  'overridable',
+  'overloads',
+  'notoverridable',
+  'mustoverride',
+  'async',
+  'iterator',
+  'partial',
+  'shadows',
+  'readonly',
+  'writeonly',
+  'default',
+  'static',
+  'widening',
+  'narrowing',
+  'custom',
+  'mustinherit',
   'notinheritable',
 }) do
   MODIFIERS[w] = true
@@ -23,19 +41,29 @@ end
 -- opener word -> list of accepted closing word sequences
 local KINDS = {
   member = {
-    sub = { 'end sub' }, ['function'] = { 'end function' },
-    property = { 'end property' }, operator = { 'end operator' },
+    sub = { 'end sub' },
+    ['function'] = { 'end function' },
+    property = { 'end property' },
+    operator = { 'end operator' },
     event = { 'end event' },
   },
   type = {
-    class = { 'end class' }, module = { 'end module' },
-    structure = { 'end structure' }, interface = { 'end interface' },
+    class = { 'end class' },
+    module = { 'end module' },
+    structure = { 'end structure' },
+    interface = { 'end interface' },
     enum = { 'end enum' },
   },
   block = {
-    ['if'] = { 'end if' }, ['for'] = { 'next' }, ['while'] = { 'end while' },
-    ['do'] = { 'loop' }, select = { 'end select' }, try = { 'end try' },
-    with = { 'end with' }, using = { 'end using' }, synclock = { 'end synclock' },
+    ['if'] = { 'end if' },
+    ['for'] = { 'next' },
+    ['while'] = { 'end while' },
+    ['do'] = { 'loop' },
+    select = { 'end select' },
+    try = { 'end try' },
+    with = { 'end with' },
+    using = { 'end using' },
+    synclock = { 'end synclock' },
   },
 }
 
@@ -51,7 +79,9 @@ end
 
 local function words(s)
   local t = {}
-  for w in s:gmatch('[%w_]+') do t[#t + 1] = w end
+  for w in s:gmatch('[%w_]+') do
+    t[#t + 1] = w
+  end
   return t
 end
 
@@ -61,20 +91,32 @@ local function opener(kind, line)
   local w = words(c)
   local i = 1
   if kind ~= 'block' then
-    while w[i] and MODIFIERS[w[i]] do i = i + 1 end
+    while w[i] and MODIFIERS[w[i]] do
+      i = i + 1
+    end
   end
   local kw = w[i]
-  if not kw or not KINDS[kind][kw] then return nil end
+  if not kw or not KINDS[kind][kw] then
+    return nil
+  end
   if kind == 'member' then
     -- abstract members, Declare and `Event X As ...` declarations have no body
     for j = 1, i - 1 do
-      if w[j] == 'mustoverride' then return nil end
+      if w[j] == 'mustoverride' then
+        return nil
+      end
     end
-    if kw == 'event' and w[1] ~= 'custom' and w[i - 1] ~= 'custom' then return nil end
+    if kw == 'event' and w[1] ~= 'custom' and w[i - 1] ~= 'custom' then
+      return nil
+    end
   end
   if kind == 'block' then
-    if kw == 'if' and not c:match('then$') then return nil end -- single-line If
-    if kw == 'select' and w[i + 1] ~= 'case' then return nil end
+    if kw == 'if' and not c:match('then$') then
+      return nil
+    end -- single-line If
+    if kw == 'select' and w[i + 1] ~= 'case' then
+      return nil
+    end
   end
   return kw
 end
@@ -99,7 +141,9 @@ local function find_blocks(kind, lines)
         local l = lines[j]
         if l:match('%S') then
           local lind = indent(l)
-          if #lind < #ind then break end -- left the enclosing scope
+          if #lind < #ind then
+            break
+          end -- left the enclosing scope
           if lind == ind then
             if closes(kw, kind, l) then
               blocks[#blocks + 1] = { i, j }
@@ -107,7 +151,9 @@ local function find_blocks(kind, lines)
             end
             -- a sibling member at the same indent => this one had no body
             -- (e.g. auto-property `Public Property X As Integer`)
-            if kind == 'member' and opener('member', l) then break end
+            if kind == 'member' and opener('member', l) then
+              break
+            end
           end
         end
       end

@@ -3,7 +3,7 @@ return {
   setup = function()
     require('fzf-lua').setup({
       winopts = {
-        width  = 0.8,
+        width = 0.8,
         height = 0.8,
         preview = {
           scrollchars = { '┃', '' },
@@ -31,12 +31,12 @@ return {
     })
 
     local map = vim.keymap.set
-    map('n', '<leader>ff',  '<cmd>FzfLua files<cr>',                       { desc = 'Find Files' })
-    map('n', '<leader>fg',  '<cmd>FzfLua live_grep<cr>',                   { desc = 'Find Grep' })
-    map('n', '<leader>fw',  '<cmd>FzfLua grep_cword<cr>',                  { desc = 'Find Word Under Cursor' })
-    map('n', '<leader>fad', '<cmd>FzfLua diagnostics_workspace<cr>',       { desc = 'Find All Diagnostics' })
-    map('n', '<leader>fbd', '<cmd>FzfLua diagnostics_document<cr>',        { desc = 'Find Buffer Diagnostics' })
-    map('n', '<leader>fas', '<cmd>FzfLua lsp_live_workspace_symbols<cr>',  { desc = 'Find All Symbols' })
-    map('n', '<leader>fbs', '<cmd>FzfLua lsp_document_symbols<cr>',        { desc = 'Find Buffer Symbols' })
+    map('n', '<leader>ff', '<cmd>FzfLua files<cr>', { desc = 'Find Files' })
+    map('n', '<leader>fg', '<cmd>FzfLua live_grep<cr>', { desc = 'Find Grep' })
+    map('n', '<leader>fw', '<cmd>FzfLua grep_cword<cr>', { desc = 'Find Word Under Cursor' })
+    map('n', '<leader>fad', '<cmd>FzfLua diagnostics_workspace<cr>', { desc = 'Find All Diagnostics' })
+    map('n', '<leader>fbd', '<cmd>FzfLua diagnostics_document<cr>', { desc = 'Find Buffer Diagnostics' })
+    map('n', '<leader>fas', '<cmd>FzfLua lsp_live_workspace_symbols<cr>', { desc = 'Find All Symbols' })
+    map('n', '<leader>fbs', '<cmd>FzfLua lsp_document_symbols<cr>', { desc = 'Find Buffer Symbols' })
   end,
 }

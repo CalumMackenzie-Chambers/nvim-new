@@ -11,17 +11,25 @@
 -- WebForms .vbproj files with VS 18 + VS 2022 Build Tools side by side, so the
 -- VSINSTALLDIR/VSCMD_VER env pinning is gone.
 
-local function is_sln(name) return name:match('%.slnx?$') ~= nil end
-local function is_proj(name) return name:match('%.vbproj$') ~= nil or name:match('%.csproj$') ~= nil end
+local function is_sln(name)
+  return name:match('%.slnx?$') ~= nil
+end
+local function is_proj(name)
+  return name:match('%.vbproj$') ~= nil or name:match('%.csproj$') ~= nil
+end
 
 -- Pick the .sln in `root` that references the buffer's nearest project
 -- (eComV4 has both eComV4.sln and Deploy.sln at the root).
 local function pick_solution(root, bufnr)
   local slns = {}
   for name, type in vim.fs.dir(root) do
-    if type == 'file' and is_sln(name) then table.insert(slns, vim.fs.joinpath(root, name)) end
+    if type == 'file' and is_sln(name) then
+      table.insert(slns, vim.fs.joinpath(root, name))
+    end
   end
-  if #slns <= 1 then return slns[1] end
+  if #slns <= 1 then
+    return slns[1]
+  end
 
   local fname = vim.api.nvim_buf_get_name(bufnr)
   local proj_dir = vim.fs.root(fname, is_proj)
@@ -30,7 +38,9 @@ local function pick_solution(root, bufnr)
       if type == 'file' and is_proj(name) then
         for _, sln in ipairs(slns) do
           local text = table.concat(vim.fn.readfile(sln), '\n')
-          if text:find(name, 1, true) then return sln end
+          if text:find(name, 1, true) then
+            return sln
+          end
         end
       end
     end
@@ -38,7 +48,9 @@ local function pick_solution(root, bufnr)
   -- Fall back to the solution named after the root folder, then the first one.
   local base = vim.fs.basename(root):lower()
   for _, sln in ipairs(slns) do
-    if vim.fs.basename(sln):lower():match('^' .. vim.pesc(base) .. '%.') then return sln end
+    if vim.fs.basename(sln):lower():match('^' .. vim.pesc(base) .. '%.') then
+      return sln
+    end
   end
   return slns[1]
 end
@@ -57,11 +69,15 @@ return {
   root_dir = function(bufnr, on_dir)
     local fname = vim.api.nvim_buf_get_name(bufnr)
     local root = vim.fs.root(fname, is_sln) or vim.fs.root(fname, is_proj)
-    if root then on_dir(root) end
+    if root then
+      on_dir(root)
+    end
   end,
 
   -- Roslyn keys VB documents off languageId "vb" (Neovim would send "vbnet").
-  get_language_id = function() return 'vb' end,
+  get_language_id = function()
+    return 'vb'
+  end,
 
   -- Roslyn registers its pull-diagnostic sources dynamically.
   capabilities = {
@@ -76,7 +92,9 @@ return {
 
   on_init = function(client)
     local root = client.config.root_dir
-    if not root then return end
+    if not root then
+      return
+    end
     local sln = pick_solution(root, vim.api.nvim_get_current_buf())
     if sln then
       client:notify('solution/open', { solution = vim.uri_from_fname(sln) })
@@ -88,7 +106,9 @@ return {
         table.insert(projects, vim.uri_from_fname(vim.fs.joinpath(root, name)))
       end
     end
-    if #projects > 0 then client:notify('project/open', { projects = projects }) end
+    if #projects > 0 then
+      client:notify('project/open', { projects = projects })
+    end
   end,
 
   handlers = {
@@ -99,11 +119,15 @@ return {
     ['workspace/projectInitializationComplete'] = function(_, _, ctx)
       vim.schedule(function()
         local client = vim.lsp.get_client_by_id(ctx.client_id)
-        if not client then return end
+        if not client then
+          return
+        end
         -- _refresh is private Neovim API; if it ever disappears, diagnostics
         -- still appear after the first edit, they just aren't pre-filled.
         local refresh = vim.lsp.diagnostic._refresh
-        if type(refresh) ~= 'function' then return end
+        if type(refresh) ~= 'function' then
+          return
+        end
         for bufnr in pairs(client.attached_buffers) do
           pcall(refresh, bufnr, client.id)
         end

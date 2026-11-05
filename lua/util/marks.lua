@@ -19,7 +19,9 @@ end
 
 local function read_store()
   local f = io.open(store_path, 'r')
-  if not f then return {} end
+  if not f then
+    return {}
+  end
   local ok, data = pcall(vim.json.decode, f:read('*a'))
   f:close()
   return ok and type(data) == 'table' and data or {}
@@ -115,8 +117,9 @@ function M.menu()
   vim.wo[win].number = true
 
   local function save()
-    local lines = vim.tbl_filter(function(l) return vim.trim(l) ~= '' end,
-      vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    local lines = vim.tbl_filter(function(l)
+      return vim.trim(l) ~= ''
+    end, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
     local data = read_store()
     data[proj] = #lines > 0 and lines or nil
     write_store(data)
@@ -126,7 +129,9 @@ function M.menu()
 
   local function close()
     save()
-    if vim.api.nvim_win_is_valid(win) then vim.api.nvim_win_close(win, true) end
+    if vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_close(win, true)
+    end
   end
 
   vim.api.nvim_create_autocmd('BufWriteCmd', { buffer = buf, callback = save })
