@@ -7,6 +7,7 @@ require('config.plugins')
 require('config.statusline').setup()
 require('config.lsp')
 require('runner').setup()
+require('util.webforms').setup()
 
 -- VB.NET / vb-ls FileType tweaks are only useful when vb-ls actually runs.
 if vim.fn.has('win32') == 1 then

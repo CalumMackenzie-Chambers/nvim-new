@@ -63,6 +63,13 @@ return {
     build('Pharm Live (Fast)', 'Pharm Live', true),
     build('Pharm Live (Full)', 'Pharm Live', false),
     build('OneVit Build', 'OneVit', true),
+    {
+      name = 'Designers: check all (eComV4)',
+      errorformat = efm.msbuild,
+      cmd = function(ctx)
+        return { 'webforms', 'designer', '--all', vim.fs.joinpath(ctx.root, 'eComV4'), '--check' }
+      end,
+    },
     script('Attach IIS Logs', 'attach_iis_logs.ps1'),
     script('Attach IIS Admin Logs', 'attach_iis_admin_logs.ps1'),
     script('Attach IIS Prescribing Logs', 'attach_iis_prescribing_logs.ps1'),

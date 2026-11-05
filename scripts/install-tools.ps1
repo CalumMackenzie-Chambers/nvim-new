@@ -61,6 +61,13 @@ foreach ($t in $dotnetTools) {
   dotnet tool update -g @t
 }
 
+# webforms-tools (designer generator) is private: packed from the local clone.
+$wf = Join-Path $HOME 'projects\webforms-tools'
+if (Test-Path $wf) {
+  dotnet pack (Join-Path $wf 'src\WebForms.Cli') -c Release --nologo -v q
+  dotnet tool update -g WebForms.Tools --add-source (Join-Path $wf 'artifacts\nupkg')
+}
+
 Step 'rust: toolchain + components'
 rustup update
 rustup component add rust-analyzer rustfmt clippy
