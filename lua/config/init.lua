@@ -4,6 +4,7 @@ require('config.keymaps')
 require('config.autocmds')
 require('config.diagnostics')
 require('config.plugins')
+require('config.statusline').setup()
 require('config.lsp')
 require('runner').setup()
 

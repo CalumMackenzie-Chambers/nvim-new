@@ -18,7 +18,6 @@ opt.foldenable = false
 opt.grepprg = "rg --vimgrep --no-heading --smart-case"
 opt.guicursor = ""
 opt.hlsearch = false
-opt.laststatus = 0
 opt.list = true
 opt.mouse = "a"
 opt.number = true
