@@ -97,6 +97,7 @@ return {
       api.tree.toggle({ find_file = true, focus = true })
     end, { desc = 'File tree' })
 
+    vim.cmd.packadd('nvim.undotree') -- built into Neovim, opt-in
     vim.keymap.set('n', '<leader>u', function()
       if vim.bo.filetype ~= 'nvim-undotree' then api.tree.close() end
       require('undotree').open({ command = 'topleft 35vnew' })

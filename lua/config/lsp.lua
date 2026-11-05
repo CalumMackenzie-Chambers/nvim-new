@@ -40,7 +40,19 @@ vim.api.nvim_create_autocmd('LspAttach', {
     local map = function(lhs, rhs, desc)
       vim.keymap.set('n', lhs, rhs, { buffer = args.buf, desc = desc })
     end
-    map('gd', vim.lsp.buf.definition, 'Go to definition')
+    -- WebForms markup: the html server has no definitions, so gd searches
+    -- the designer/code-behind instead (lua/util/aspx.lua).
+    if vim.bo[args.buf].filetype ~= 'aspx' then
+      map('gd', vim.lsp.buf.definition, 'Go to definition')
+    end
     map('gl', vim.diagnostic.open_float, 'Line diagnostics')
+  end,
+})
+
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'aspx',
+  callback = function(args)
+    vim.keymap.set('n', 'gd', function() require('util.aspx').definition() end,
+      { buffer = args.buf, desc = 'Go to code-behind definition' })
   end,
 })
