@@ -1,6 +1,10 @@
-# Installs every external tool this config expects on PATH.
-# Neovim just spawns executables by name, so anything installed here is
-# picked up automatically — no Mason needed. Safe to re-run (it upgrades).
+# Installs AND updates every external tool this config expects on PATH,
+# plus the Rust toolchain and Neovim's own plugins/parsers. Neovim just
+# spawns executables by name, so anything installed here is picked up
+# automatically — no Mason needed. Re-run it whenever you want to update.
+#
+# Not covered: .NET SDKs (winget upgrade Microsoft.DotNet.SDK.10, or the
+# Visual Studio Installer) and Node itself (fnm install --lts).
 #
 # Usage: pwsh -File scripts/install-tools.ps1
 
@@ -16,7 +20,8 @@ $winget = @(
   'JohnnyMorganz.StyLua',
   'sharkdp.fd',
   'BurntSushi.ripgrep.MSVC',
-  'junegunn.fzf'
+  'junegunn.fzf',
+  'tamasfe.taplo'                # TOML LSP (Cargo.toml)
 )
 foreach ($id in $winget) {
   winget install --id $id --exact --silent --accept-package-agreements --accept-source-agreements |
@@ -56,7 +61,15 @@ foreach ($t in $dotnetTools) {
   dotnet tool update -g @t
 }
 
-Step 'rustup components'
+Step 'rust: toolchain + components'
+rustup update
 rustup component add rust-analyzer rustfmt clippy
+
+Step 'cargo: wgsl-analyzer (Bevy shader LSP; builds from source, slow the first time)'
+cargo install --locked --git https://github.com/wgsl-analyzer/wgsl-analyzer wgsl-analyzer
+
+Step 'neovim: plugins + treesitter parsers'
+# Updates plugins (lockfile: nvim-pack-lock.json), then rebuilds parsers.
+nvim --headless '+lua vim.pack.update(nil, { force = true })' '+lua require("nvim-treesitter").update():wait(300000)' +qa
 
 Write-Host "`nDone. Restart Neovim, then run :checkhealth vim.lsp" -ForegroundColor Green

@@ -29,6 +29,12 @@ local servers = {
   -- rust / bevy
   'rust_analyzer',
 }
+-- Optional servers, enabled once scripts/install-tools.ps1 has installed them.
+for server, exe in pairs({ taplo = 'taplo', wgsl_analyzer = 'wgsl-analyzer' }) do
+  if vim.fn.executable(exe) == 1 then
+    table.insert(servers, server)
+  end
+end
 if is_windows then
   -- vb-ls is wired to Visual Studio's MSBuild for loading classic WebForms
   -- .vbproj/.sln; it is only useful on Windows.

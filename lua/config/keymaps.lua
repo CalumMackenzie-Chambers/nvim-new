@@ -14,6 +14,11 @@ vim.keymap.set('n', '[e', function()
   vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.ERROR })
 end, { desc = 'Previous error' })
 
+-- Inlay hints (inferred types, parameter names): off by default, toggle here.
+vim.keymap.set('n', '<leader>ci', function()
+  vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
+end, { desc = 'Toggle inlay hints' })
+
 -- Markup <-> code-behind (aspx/aspx.vb, razor/razor.cs, axaml/axaml.cs).
 vim.keymap.set('n', '<leader>a', function()
   require('util.alternate').toggle()
