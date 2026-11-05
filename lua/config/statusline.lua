@@ -20,8 +20,8 @@ local branches = {}
 
 local function root_of(buf)
   local name = vim.api.nvim_buf_get_name(buf)
-  local dir = name:match('^oil://') and require('oil').get_current_dir(buf) or nil
-  return vim.fs.root(dir or (name ~= '' and buf) or vim.fn.getcwd(), '.git')
+  local is_file = name ~= '' and vim.bo[buf].buftype == ''
+  return vim.fs.root(is_file and buf or vim.fn.getcwd(), '.git')
 end
 
 local function refresh_branch(buf)
@@ -42,9 +42,8 @@ local function hl(group, text) return ('%%#%s#%s'):format(group, text) end
 local function file(root)
   local buf = vim.api.nvim_get_current_buf()
   local name = vim.api.nvim_buf_get_name(buf)
-  if vim.bo.filetype == 'oil' then
-    name = require('oil').get_current_dir(buf) or name
-  end
+  if vim.bo.filetype == 'NvimTree' then return hl('StlText', 'file tree') end
+  if vim.bo.filetype == 'nvim-undotree' then return hl('StlText', 'undo tree') end
   if name == '' then return hl('StlText', '[No Name]') end
   name = vim.fs.normalize(name)
   local r = root and vim.fs.normalize(root) .. '/'

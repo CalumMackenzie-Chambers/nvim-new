@@ -36,5 +36,4 @@ vim.treesitter.language.register('html', 'aspx')
 -- Options, keymaps, plugins, then LSP (lua/config/lsp.lua).
 require('config')
 
-vim.cmd.packadd('nvim.undotree')
-vim.keymap.set('n', '<leader>u', '<cmd>Undotree<cr>', { desc = 'Undo tree' })
+vim.cmd.packadd('nvim.undotree') -- <leader>u, mapped in lua/plugins/tree.lua
