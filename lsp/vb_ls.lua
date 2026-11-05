@@ -43,6 +43,38 @@ local function pick_solution(root, bufnr)
   return slns[1]
 end
 
+-- vb-ls ignores the project's <NoWarn> list, which VS and Rider honour (the
+-- default WAP template suppresses 42016, 42019 and others). Read it from the
+-- nearest .vbproj and drop those diagnostics, so nvim shows what VS shows.
+-- Cached per project; restart nvim after editing <NoWarn>.
+local nowarn_cache = {}
+
+local function nowarn_for(fname)
+  local proj_dir = vim.fs.root(fname, is_proj)
+  if not proj_dir then return {} end
+  if nowarn_cache[proj_dir] then return nowarn_cache[proj_dir] end
+  local codes = {}
+  for name, type in vim.fs.dir(proj_dir) do
+    if type == 'file' and is_proj(name) then
+      for _, line in ipairs(vim.fn.readfile(vim.fs.joinpath(proj_dir, name))) do
+        local list = line:match('<NoWarn>(.-)</NoWarn>')
+        for code in (list or ''):gmatch('%d+') do
+          codes['BC' .. code] = true
+        end
+      end
+    end
+  end
+  nowarn_cache[proj_dir] = codes
+  return codes
+end
+
+local function drop_nowarn(uri, items)
+  if not items or #items == 0 then return items end
+  local codes = nowarn_for(vim.uri_to_fname(uri))
+  if next(codes) == nil then return items end
+  return vim.tbl_filter(function(d) return not codes[tostring(d.code)] end, items)
+end
+
 return {
   cmd = {
     'vb-ls',
@@ -92,6 +124,19 @@ return {
   end,
 
   handlers = {
+    ['textDocument/diagnostic'] = function(err, result, ctx)
+      if result and result.items then
+        result.items = drop_nowarn(ctx.params.textDocument.uri, result.items)
+      end
+      return vim.lsp.diagnostic.on_diagnostic(err, result, ctx)
+    end,
+    ['textDocument/publishDiagnostics'] = function(err, result, ctx)
+      if result and result.diagnostics then
+        result.diagnostics = drop_nowarn(result.uri, result.diagnostics)
+      end
+      return vim.lsp.diagnostic.on_publish_diagnostics(err, result, ctx)
+    end,
+
     -- Diagnostics pulled before the solution finished loading are stale (only
     -- the analyzer subset), so re-pull once loading is done. Neovim's own
     -- on_refresh() can't be used: Roslyn advertises workspace diagnostics, so
