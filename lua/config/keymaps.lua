@@ -24,6 +24,23 @@ vim.keymap.set('n', '<leader>a', function()
   require('util.alternate').toggle()
 end, { desc = 'Alternate (code-behind)' })
 
+-- Toolchain update: runs scripts/install-tools.ps1 (LSPs, formatters, dotnet
+-- tools, rustup, webforms, nvim plugins + parsers) in a terminal split.
+vim.keymap.set('n', '<leader>tcu', function()
+  local script = vim.fs.joinpath(vim.fn.stdpath('config'), 'scripts', 'install-tools.ps1')
+  vim.cmd('botright 15new')
+  vim.fn.jobstart({ 'pwsh', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script }, {
+    term = true,
+    on_exit = function(_, code)
+      vim.notify(
+        code == 0 and 'Toolchain updated: restart Neovim to load updated plugins/servers'
+          or ('install-tools.ps1 exited with ' .. code .. ' (see the terminal)'),
+        code == 0 and vim.log.levels.INFO or vim.log.levels.ERROR
+      )
+    end,
+  })
+end, { desc = 'Toolchain update (install-tools.ps1)' })
+
 -- Marked files (harpoon replacement, lua/util/marks.lua).
 -- Workman home row right hand: n, e, o, i for files 1-4.
 vim.keymap.set('n', '<leader>ha', function()

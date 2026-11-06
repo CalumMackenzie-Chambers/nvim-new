@@ -37,6 +37,8 @@ return {
         { mode = 'n', keys = '<Leader>h', desc = '+marked files' },
         { mode = 'n', keys = '<Leader>r', desc = '+run' },
         { mode = 'n', keys = '<Leader>c', desc = '+code' },
+        { mode = 'n', keys = '<Leader>t', desc = '+tools' },
+        { mode = 'n', keys = '<Leader>tc', desc = '+toolchain' },
         { mode = 'n', keys = 'gr', desc = '+lsp' },
         clue.gen_clues.builtin_completion(),
         clue.gen_clues.g(),
