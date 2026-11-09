@@ -68,13 +68,49 @@ vim.api.nvim_create_autocmd('FileType', {
   pattern = 'aspx',
   callback = function(args)
     -- The webforms language server when attached; otherwise a text search of
-    -- the designer/code-behind (lua/util/aspx.lua).
-    vim.keymap.set('n', 'gd', function()
-      if #vim.lsp.get_clients({ bufnr = 0, name = 'webforms' }) > 0 then
-        vim.lsp.buf.definition()
-      else
-        require('util.aspx').definition()
+    -- the designer/code-behind (lua/util/aspx.lua). Only webforms is asked:
+    -- vim.lsp.buf.* waits for every attached server, so a stalled html server
+    -- would otherwise block the jump.
+    local function webforms(method, fallback)
+      return function()
+        local client = vim.lsp.get_clients({ bufnr = 0, name = 'webforms' })[1]
+        if not client then
+          return fallback()
+        end
+        local win = vim.api.nvim_get_current_win()
+        local params = vim.lsp.util.make_position_params(win, client.offset_encoding)
+        if method == 'textDocument/references' then
+          params.context = { includeDeclaration = true }
+        end
+        vim.cmd("normal! m'") -- so <C-o> comes back here
+        client:request(method, params, function(err, result)
+          if err then
+            return vim.notify('webforms: ' .. err.message, vim.log.levels.ERROR)
+          end
+          local locations = result and (vim.islist(result) and result or { result }) or {}
+          if #locations == 0 then
+            return vim.notify('No locations found')
+          end
+          if #locations == 1 then
+            return vim.lsp.util.show_document(locations[1], client.offset_encoding, { focus = true })
+          end
+          local items = vim.lsp.util.locations_to_items(locations, client.offset_encoding)
+          vim.fn.setqflist({}, ' ', { title = 'webforms ' .. method:match('/(%w+)$'), items = items })
+          vim.cmd('botright copen')
+        end, 0)
       end
-    end, { buffer = args.buf, desc = 'Go to definition (code-behind)' })
+    end
+    vim.keymap.set(
+      'n',
+      'gd',
+      webforms('textDocument/definition', function()
+        require('util.aspx').definition()
+      end),
+      { buffer = args.buf, desc = 'Go to definition (code-behind)' }
+    )
+    vim.keymap.set('n', 'grr', webforms('textDocument/references', vim.lsp.buf.references), {
+      buffer = args.buf,
+      desc = 'References (webforms)',
+    })
   end,
 })
