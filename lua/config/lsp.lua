@@ -39,6 +39,10 @@ if is_windows then
   -- vb-ls is wired to Visual Studio's MSBuild for loading classic WebForms
   -- .vbproj/.sln; it is only useful on Windows.
   table.insert(servers, 'vb_ls')
+  -- WebForms markup -> code-behind navigation (lsp/webforms.lua).
+  if vim.fn.executable('webforms') == 1 then
+    table.insert(servers, 'webforms')
+  end
 end
 vim.lsp.enable(servers)
 -- roslyn (C#, Razor/Blazor) is enabled by roslyn.nvim itself.
@@ -52,8 +56,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
     local map = function(lhs, rhs, desc)
       vim.keymap.set('n', lhs, rhs, { buffer = args.buf, desc = desc })
     end
-    -- WebForms markup: the html server has no definitions, so gd searches
-    -- the designer/code-behind instead (lua/util/aspx.lua).
+    -- WebForms markup: gd is set by the FileType autocmd below.
     if vim.bo[args.buf].filetype ~= 'aspx' then
       map('gd', vim.lsp.buf.definition, 'Go to definition')
     end
@@ -64,8 +67,14 @@ vim.api.nvim_create_autocmd('LspAttach', {
 vim.api.nvim_create_autocmd('FileType', {
   pattern = 'aspx',
   callback = function(args)
+    -- The webforms language server when attached; otherwise a text search of
+    -- the designer/code-behind (lua/util/aspx.lua).
     vim.keymap.set('n', 'gd', function()
-      require('util.aspx').definition()
-    end, { buffer = args.buf, desc = 'Go to code-behind definition' })
+      if #vim.lsp.get_clients({ bufnr = 0, name = 'webforms' }) > 0 then
+        vim.lsp.buf.definition()
+      else
+        require('util.aspx').definition()
+      end
+    end, { buffer = args.buf, desc = 'Go to definition (code-behind)' })
   end,
 })

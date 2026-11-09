@@ -235,7 +235,7 @@ M.groups = {
       },
       {
         exe = 'webforms',
-        why = 'webforms-tools: regenerates .designer.vb on save',
+        why = 'webforms-tools: designer regeneration on save + ASPX language server (gd/grr in markup)',
         fts = { 'aspx' },
         install = {
           'git clone https://github.com/PharmicaUK/webforms-tools ~/projects/webforms-tools',
