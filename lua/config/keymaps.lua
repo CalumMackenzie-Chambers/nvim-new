@@ -27,9 +27,12 @@ end, { desc = 'Alternate (code-behind)' })
 -- Toolchain update: runs scripts/install-tools.ps1 (LSPs, formatters, dotnet
 -- tools, rustup, webforms, nvim plugins + parsers) in a terminal split.
 vim.keymap.set('n', '<leader>tcu', function()
-  local script = vim.fs.joinpath(vim.fn.stdpath('config'), 'scripts', 'install-tools.ps1')
+  local scripts = vim.fs.joinpath(vim.fn.stdpath('config'), 'scripts')
+  local argv = vim.fn.has('win32') == 1
+      and { 'pwsh', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', vim.fs.joinpath(scripts, 'install-tools.ps1') }
+    or { 'bash', vim.fs.joinpath(scripts, 'install-tools.sh') }
   vim.cmd('botright 15new')
-  vim.fn.jobstart({ 'pwsh', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script }, {
+  vim.fn.jobstart(argv, {
     term = true,
     on_exit = function(_, code)
       vim.notify(

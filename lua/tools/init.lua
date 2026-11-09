@@ -6,8 +6,20 @@
 --   M.setup()            one-off hint when you open a file whose tool is missing
 local M = {}
 
-local SCRIPT = 'pwsh -File ~/.config/nvim/scripts/install-tools.ps1'
+local is_win = vim.fn.has('win32') == 1
+
+local SCRIPT = is_win and 'pwsh -File ~/.config/nvim/scripts/install-tools.ps1'
+  or '~/.config/nvim/scripts/install-tools.sh'
 M.script = SCRIPT
+
+-- Install advice per OS: a winget id on Windows, free text on Linux.
+local function pkg(winget, linux)
+  return is_win and ('winget install ' .. winget) or linux
+end
+-- Linux: a distro package that install-tools.sh also installs.
+local function distro(name)
+  return pkg(name[1], ('%s (package manager), or %s'):format(name[2], SCRIPT))
+end
 
 local function exists(path)
   return vim.uv.fs_stat(path) ~= nil
@@ -18,13 +30,24 @@ local function glob(root, pattern)
 end
 
 function M.node()
-  local dir = vim.env.APPDATA and vim.fs.joinpath(vim.env.APPDATA, 'fnm', 'aliases', 'default') or nil
-  local exe = dir and vim.fs.joinpath(dir, 'node.exe')
+  local dir = require('config.tools').node_dir()
+  local exe = dir and vim.fs.joinpath(dir, is_win and 'node.exe' or 'node')
   if exe and exists(exe) then
     return exe
   end
   local path = vim.fn.exepath('node')
   return path ~= '' and path or nil
+end
+
+local function first_exe(names)
+  return function()
+    for _, n in ipairs(names) do
+      local p = vim.fn.exepath(n)
+      if p ~= '' then
+        return p
+      end
+    end
+  end
 end
 
 -- Rustup puts proxies for every component in ~/.cargo/bin, so the exe being
@@ -56,7 +79,7 @@ end
 
 local NETFX = [[C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8]]
 
-local npm = 'install-tools.ps1 (npm step: installs into nvim-data/tools, not npm -g)'
+local npm = SCRIPT .. ' (npm step: installs into stdpath("data")/tools, not npm -g)'
 
 -- Each tool:
 --   exe        executable name (what `found` checks by default)
@@ -72,16 +95,33 @@ M.groups = {
     name = 'Core',
     always = true,
     tools = {
-      { exe = 'git', why = 'statusline branch, git pickers', install = 'winget install Git.Git' },
-      { exe = 'rg', why = 'fzf-lua live grep', install = 'winget install BurntSushi.ripgrep.MSVC' },
-      { exe = 'fd', why = 'fzf-lua file picker', install = 'winget install sharkdp.fd' },
-      { exe = 'fzf', why = 'fzf-lua', install = 'winget install junegunn.fzf' },
+      { exe = 'git', why = 'statusline branch, git pickers', install = distro({ 'Git.Git', 'git' }) },
+      { exe = 'rg', why = 'fzf-lua live grep', install = distro({ 'BurntSushi.ripgrep.MSVC', 'ripgrep' }) },
+      {
+        exe = 'fd',
+        why = 'fzf-lua file picker',
+        found = first_exe({ 'fd', 'fdfind' }), -- Debian/Ubuntu call it fdfind
+        install = distro({ 'sharkdp.fd', 'fd / fd-find' }),
+      },
+      { exe = 'fzf', why = 'fzf-lua', install = distro({ 'junegunn.fzf', 'fzf' }) },
       {
         exe = 'tree-sitter',
         why = 'builds treesitter parsers (:TSUpdate)',
-        install = 'winget install tree-sitter.tree-sitter-cli',
+        install = pkg('tree-sitter.tree-sitter-cli', npm),
       },
-      { exe = 'zig', why = 'C compiler for treesitter parsers', install = 'winget install zig.zig' },
+      is_win and { exe = 'zig', why = 'C compiler for treesitter parsers', install = 'winget install zig.zig' } or {
+        exe = 'cc',
+        why = 'C compiler for treesitter parsers',
+        found = first_exe({ 'cc', 'gcc', 'clang' }),
+        install = distro({ '', 'gcc / build-essential' }),
+      },
+      not is_win and {
+        exe = 'clipboard (wl-copy / xclip)',
+        why = 'clipboard=unnamedplus: yanks reach the system clipboard',
+        found = first_exe({ 'wl-copy', 'xclip', 'xsel' }),
+        hint = false,
+        install = 'wl-clipboard (Wayland) or xclip (X11) from your package manager',
+      } or false,
     },
   },
   {
@@ -91,8 +131,16 @@ M.groups = {
       return exists(vim.fs.joinpath(root, 'stylua.toml')) or exists(vim.fs.joinpath(root, '.luarc.json'))
     end,
     tools = {
-      { exe = 'lua-language-server', why = 'Lua LSP', install = 'winget install LuaLS.lua-language-server' },
-      { exe = 'stylua', why = 'Lua format on save', install = 'winget install JohnnyMorganz.StyLua' },
+      {
+        exe = 'lua-language-server',
+        why = 'Lua LSP',
+        install = pkg('LuaLS.lua-language-server', SCRIPT .. ' (GitHub release -> stdpath("data")/tools)'),
+      },
+      {
+        exe = 'stylua',
+        why = 'Lua format on save',
+        install = pkg('JohnnyMorganz.StyLua', 'cargo install stylua --locked'),
+      },
     },
   },
   {
@@ -147,7 +195,14 @@ M.groups = {
       return glob(root, '*.sln') or glob(root, '*.slnx') or glob(root, '*.csproj')
     end,
     tools = {
-      { exe = 'dotnet', why = '.NET SDK (LSPs, builds)', install = 'winget install Microsoft.DotNet.SDK.10' },
+      {
+        exe = 'dotnet',
+        why = '.NET SDK (LSPs, builds)',
+        install = pkg(
+          'Microsoft.DotNet.SDK.10',
+          'dotnet-sdk-10.0 (package manager), or dotnet-install.sh --channel 10.0'
+        ),
+      },
       {
         exe = 'roslyn-language-server',
         why = 'C# + Razor LSP',
@@ -166,6 +221,7 @@ M.groups = {
   },
   {
     name = 'VB.NET WebForms (eComV4)',
+    windows = true, -- classic WebForms needs Visual Studio's MSBuild + .NET Framework
     fts = { 'vb', 'aspx' },
     project = function(root)
       return glob(root, '*.vbproj') or glob(root, '*/*.vbproj')
@@ -214,7 +270,10 @@ M.groups = {
       {
         exe = 'cargo',
         why = 'Rust toolchain',
-        install = 'winget install Rustlang.Rustup, then: rustup default stable',
+        install = pkg(
+          'Rustlang.Rustup, then: rustup default stable',
+          "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+        ),
       },
       {
         exe = 'rust-analyzer',
@@ -237,7 +296,12 @@ M.groups = {
         hint = false,
         install = 'rustup component add clippy',
       },
-      { exe = 'taplo', why = 'Cargo.toml / TOML LSP', install = 'winget install tamasfe.taplo', fts = { 'toml' } },
+      {
+        exe = 'taplo',
+        why = 'Cargo.toml / TOML LSP',
+        install = pkg('tamasfe.taplo', 'cargo install taplo-cli --locked'),
+        fts = { 'toml' },
+      },
       {
         exe = 'wgsl-analyzer',
         why = 'Bevy shader (.wgsl) LSP',
@@ -248,6 +312,20 @@ M.groups = {
     },
   },
 }
+
+-- Drop Windows-only groups elsewhere (and the `false` slots of OS-specific tools).
+M.groups = vim.tbl_filter(function(g)
+  return is_win or not g.windows
+end, M.groups)
+for _, g in ipairs(M.groups) do
+  local kept = {}
+  for _, t in ipairs(g.tools) do
+    if t then
+      table.insert(kept, t)
+    end
+  end
+  g.tools = kept
+end
 
 -- Path of the tool, or nil.
 function M.find(tool)

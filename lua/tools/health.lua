@@ -50,7 +50,8 @@ local extras = {
       h.ok('.NET 10 runtime (needed by roslyn-language-server, vb-ls, webforms)')
     else
       h.error('.NET 10 runtime missing (roslyn-language-server, vb-ls and webforms need it)', {
-        'winget install Microsoft.DotNet.SDK.10',
+        vim.fn.has('win32') == 1 and 'winget install Microsoft.DotNet.SDK.10'
+          or 'dotnet-sdk-10.0 (package manager), or dotnet-install.sh --channel 10.0',
       })
     end
     local sdks = run({ 'dotnet', '--list-sdks' })
