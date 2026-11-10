@@ -9,6 +9,18 @@ return {
   setup = function()
     local icons = require('util.icons')
 
+    -- WebForms markup: the webforms server completes attribute names after a
+    -- space and values straight after `="` (handlers, enums, IDs), which blink
+    -- blocks by default. Inside those values html offers JavaScript keywords
+    -- (it treats On* as script), so only webforms' items are kept there.
+    local function aspx()
+      return vim.bo.filetype == 'aspx'
+    end
+    local function in_aspx_attr_value(ctx)
+      return vim.bo[ctx.bufnr].filetype == 'aspx'
+        and ctx.line:sub(1, ctx.cursor[2]):match('=%s*["\'][^"\']*$') ~= nil
+    end
+
     require('blink.cmp').setup({
       appearance = {
         use_nvim_cmp_as_default = false,
@@ -44,7 +56,8 @@ return {
 
       completion = {
         accept = {
-          auto_brackets = { enabled = true },
+          -- aspx: handler names (OnClick="btnSave_Click") are Methods but take no ().
+          auto_brackets = { enabled = true, blocked_filetypes = { 'aspx' } },
         },
         menu = {
           border = 'rounded',
@@ -73,13 +86,59 @@ return {
           },
         },
         ghost_text = { enabled = false },
+        trigger = {
+          -- Space only inside a tag (`<asp:Button |`): unblocking it everywhere
+          -- also fires on indentation and loses html's tag list.
+          show_on_blocked_trigger_characters = function()
+            local before = vim.api.nvim_get_current_line():sub(1, vim.fn.col('.') - 1)
+            if aspx() and before:match('<[%w_:%-]+[^<>]*%s$') then
+              return { '\n', '\t' }
+            end
+            return { ' ', '\n', '\t' }
+          end,
+        },
       },
 
       sources = {
         default = { 'lsp', 'path', 'snippets', 'buffer' },
+        providers = {
+          lsp = {
+            transform_items = function(ctx, items)
+              if not in_aspx_attr_value(ctx) then
+                return items
+              end
+              local webforms = vim.tbl_filter(function(item)
+                return item.client_name == 'webforms'
+              end, items)
+              return #webforms > 0 and webforms or items
+            end,
+          },
+          snippets = {
+            should_show_items = function(ctx)
+              return not in_aspx_attr_value(ctx)
+            end,
+          },
+        },
       },
 
-      keymap = { preset = 'default' },
+      keymap = {
+        preset = 'default',
+        -- Accepting an attribute in aspx (OnClick, TextMode) leaves the cursor
+        -- in its empty value: open the menu again for the handlers/values.
+        ['<C-y>'] = {
+          function(cmp)
+            return cmp.select_and_accept({
+              callback = function()
+                local before = vim.api.nvim_get_current_line():sub(1, vim.fn.col('.') - 1)
+                if aspx() and before:match('=["\']$') then
+                  cmp.show()
+                end
+              end,
+            })
+          end,
+          'fallback',
+        },
+      },
     })
   end,
 }

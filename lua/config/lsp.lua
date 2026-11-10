@@ -13,7 +13,13 @@ end
 add_filetypes('html', { 'aspx' })
 add_filetypes('tailwindcss', { 'aspx', 'razor' })
 vim.lsp.config('tailwindcss', {
-  settings = { tailwindCSS = { includeLanguages = { aspx = 'html', razor = 'html' } } },
+  settings = {
+    tailwindCSS = {
+      includeLanguages = { aspx = 'html', razor = 'html' },
+      -- lspconfig's defaults plus WebForms' CssClass (lists replace, not merge).
+      classAttributes = { 'class', 'className', 'class:list', 'classList', 'ngClass', 'CssClass' },
+    },
+  },
 })
 
 local servers = {
