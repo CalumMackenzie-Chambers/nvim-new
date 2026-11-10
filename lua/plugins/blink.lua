@@ -20,6 +20,16 @@ return {
       return vim.bo[ctx.bufnr].filetype == 'aspx'
         and ctx.line:sub(1, ctx.cursor[2]):match('=%s*["\'][^"\']*$') ~= nil
     end
+    -- `</` or a self-closing `/` (not a path inside a value such as Src="~/"):
+    -- webforms offers the end tag; html's duplicate, file paths and snippets are noise.
+    local function aspx_tag_slash(ctx)
+      return vim.bo[ctx.bufnr].filetype == 'aspx'
+        and ctx.line:sub(1, ctx.cursor[2]):match('/$') ~= nil
+        and not in_aspx_attr_value(ctx)
+    end
+    local function webforms_only(ctx)
+      return in_aspx_attr_value(ctx) or aspx_tag_slash(ctx)
+    end
 
     require('blink.cmp').setup({
       appearance = {
@@ -104,7 +114,7 @@ return {
         providers = {
           lsp = {
             transform_items = function(ctx, items)
-              if not in_aspx_attr_value(ctx) then
+              if not webforms_only(ctx) then
                 return items
               end
               local webforms = vim.tbl_filter(function(item)
@@ -115,7 +125,12 @@ return {
           },
           snippets = {
             should_show_items = function(ctx)
-              return not in_aspx_attr_value(ctx)
+              return not webforms_only(ctx)
+            end,
+          },
+          path = {
+            should_show_items = function(ctx)
+              return not aspx_tag_slash(ctx)
             end,
           },
         },
