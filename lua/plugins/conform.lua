@@ -24,6 +24,16 @@ return {
         rust = { 'rustfmt' },
         -- WebForms markup: prettier and the html LSP both mangle <% %>.
         aspx = { lsp_format = 'never' },
+        -- VB: the webforms server's formatter (Visual Studio's rules) rather
+        -- than vb_ls's, when attached. Its first call takes ~1 s.
+        vbnet = {
+          lsp_format = 'prefer',
+          timeout_ms = 3000,
+          filter = function(client)
+            local webforms = #vim.lsp.get_clients({ bufnr = 0, name = 'webforms' }) > 0
+            return not webforms or client.name == 'webforms'
+          end,
+        },
       },
       default_format_opts = {
         lsp_format = 'fallback',

@@ -89,9 +89,23 @@ function M.setup()
     group = vim.api.nvim_create_augroup('webforms', { clear = true }),
     pattern = { '*.aspx', '*.ascx', '*.master', '*.Master', '*.aspx.vb', '*.ascx.vb', '*.master.vb', '*.Master.vb' },
     callback = function(args)
-      if vim.g.webforms_designer ~= false then
-        M.designer(vim.api.nvim_buf_get_name(args.buf))
+      if vim.g.webforms_designer == false then
+        return
       end
+      local path = vim.api.nvim_buf_get_name(args.buf)
+      -- Markup with the language server attached: the server regenerates the
+      -- designer on save (generateDesignerOnSave, lsp/webforms.lua) and reports
+      -- problems as diagnostics; only pick up the new designer if it is open.
+      if not path:match('%.vb$') and #vim.lsp.get_clients({ bufnr = args.buf, name = 'webforms' }) > 0 then
+        vim.defer_fn(function()
+          local designer = vim.fn.bufnr(path .. '.designer.vb')
+          if designer ~= -1 then
+            vim.cmd.checktime(designer)
+          end
+        end, 1000)
+        return
+      end
+      M.designer(path)
     end,
   })
   vim.api.nvim_create_user_command('WebFormsDesigner', function()

@@ -1,10 +1,14 @@
 -- webforms-tools ASPX language server (`webforms lsp`, ~/projects/webforms-tools).
--- Definition/references from .aspx/.ascx/.master markup into the code-behind,
--- designer, master pages and user controls. Attached to VB buffers too so the
--- server sees unsaved code-behind edits; it only answers requests for markup.
+-- Markup (.aspx/.ascx/.master): completion, definition/references into the
+-- code-behind, designer and controls, diagnostics, "Generate designer" (gra).
+-- VB buffers: formatting (lua/plugins/conform.lua), and the server sees
+-- unsaved code-behind edits for the page's diagnostics.
 -- Enabled from lua/config/lsp.lua when `webforms` is on PATH (Windows).
 return {
   cmd = { 'webforms', 'lsp' },
+  -- Regenerate Foo.aspx.designer.vb on every save of the markup, as Visual
+  -- Studio does (lua/util/webforms.lua covers code-behind saves).
+  init_options = { generateDesignerOnSave = true },
   filetypes = { 'aspx', 'vbnet' },
   root_dir = function(bufnr, on_dir)
     on_dir(vim.fs.root(bufnr, function(name)
