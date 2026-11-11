@@ -17,8 +17,7 @@ return {
       return vim.bo.filetype == 'aspx'
     end
     local function in_aspx_attr_value(ctx)
-      return vim.bo[ctx.bufnr].filetype == 'aspx'
-        and ctx.line:sub(1, ctx.cursor[2]):match('=%s*["\'][^"\']*$') ~= nil
+      return vim.bo[ctx.bufnr].filetype == 'aspx' and ctx.line:sub(1, ctx.cursor[2]):match('=%s*["\'][^"\']*$') ~= nil
     end
     -- `</` or a self-closing `/` (not a path inside a value such as Src="~/"):
     -- webforms offers the end tag; html's duplicate, file paths and snippets are noise.
@@ -27,8 +26,27 @@ return {
         and ctx.line:sub(1, ctx.cursor[2]):match('/$') ~= nil
         and not in_aspx_attr_value(ctx)
     end
+    -- Inside <% %>, <%= %>, <%# %>, <%$ %> (the last `<%` before the cursor,
+    -- within 100 lines, is not yet closed): VB from webforms, not html or snippets.
+    local function in_aspx_code(ctx)
+      if vim.bo[ctx.bufnr].filetype ~= 'aspx' then
+        return false
+      end
+      local row = ctx.cursor[1]
+      local lines = vim.api.nvim_buf_get_lines(ctx.bufnr, math.max(0, row - 100), row - 1, false)
+      lines[#lines + 1] = ctx.line:sub(1, ctx.cursor[2])
+      local text = table.concat(lines, '\n')
+      local open, close
+      for s in text:gmatch('()<%%') do
+        open = s
+      end
+      for s in text:gmatch('()%%>') do
+        close = s
+      end
+      return open ~= nil and (close == nil or close < open) and not text:find('^<%%[@-]', open) -- directives and <%-- comments --%>
+    end
     local function webforms_only(ctx)
-      return in_aspx_attr_value(ctx) or aspx_tag_slash(ctx)
+      return in_aspx_attr_value(ctx) or aspx_tag_slash(ctx) or in_aspx_code(ctx)
     end
 
     require('blink.cmp').setup({
