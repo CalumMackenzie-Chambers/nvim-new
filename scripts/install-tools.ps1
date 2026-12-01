@@ -15,7 +15,11 @@ function Step($msg) { Write-Host "`n== $msg" -ForegroundColor Cyan }
 Step 'winget: CLI tools'
 $winget = @(
   'tree-sitter.tree-sitter-cli', # nvim-treesitter (main) builds parsers with it
-  'zig.zig',                     # C compiler for tree-sitter parser builds
+  'zig.zig',                     # C compiler for tree-sitter parser builds (+ Zig itself)
+  'zigtools.zls',                # Zig LSP (keep its version in step with zig)
+  'Erlang.ErlangOTP',            # Elixir runtime
+  'Elixir.Elixir',
+  'RubyInstallerTeam.Ruby.4.0',
   'LuaLS.lua-language-server',
   'JohnnyMorganz.StyLua',
   'sharkdp.fd',
@@ -55,7 +59,9 @@ Step 'dotnet tools'
 $dotnetTools = @(
   @('roslyn-language-server', '--prerelease'), # C#, Razor/Blazor (cohosted)
   @('csharpier'),
-  @('vb-ls')
+  @('vb-ls'),
+  @('fsautocomplete'),                         # F# LSP
+  @('fantomas')                                # F# formatter
 )
 foreach ($t in $dotnetTools) {
   dotnet tool update -g @t
@@ -67,6 +73,25 @@ if (Test-Path $wf) {
   dotnet pack (Join-Path $wf 'src\WebForms.Cli') -c Release --nologo -v q
   dotnet tool update -g WebForms.Tools --add-source (Join-Path $wf 'artifacts\nupkg')
 }
+
+Step 'ruby: ruby-lsp'
+if (Get-Command gem -ErrorAction SilentlyContinue) { gem install ruby-lsp --no-document --conservative }
+
+Step 'elixir: expert (official Elixir LSP) -> ~/.local/bin'
+$expertTag = gh api repos/elixir-lang/expert/releases/latest --jq .tag_name 2>$null
+if ($expertTag) {
+  $bin = Join-Path $HOME '.local\bin'; New-Item -ItemType Directory -Force $bin | Out-Null
+  $base = "https://github.com/elixir-lang/expert/releases/download/$expertTag"
+  $tmp = Join-Path $env:TEMP 'expert.exe'
+  Invoke-WebRequest "$base/expert_windows_amd64.exe" -OutFile $tmp -UseBasicParsing
+  # GitHub serves the checksum file as binary, so decode it before matching
+  $sums = [Text.Encoding]::UTF8.GetString((Invoke-WebRequest "$base/expert_checksums.txt" -UseBasicParsing).Content)
+  $want = (($sums -split "`n") | Where-Object { $_ -match 'expert_windows_amd64\.exe' }) -replace '\s.*$', ''
+  if ((Get-FileHash $tmp -Algorithm SHA256).Hash -eq "$want".Trim()) {
+    Move-Item $tmp (Join-Path $bin 'expert.exe') -Force; "expert $expertTag"
+  } else { Remove-Item $tmp; Write-Warning 'expert checksum mismatch, not installed' }
+}
+
 
 Step 'rust: toolchain + components'
 rustup update

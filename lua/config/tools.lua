@@ -57,6 +57,14 @@ else
   prepend(vim.fs.joinpath(home, '.local', 'bin'))
 end
 
+-- Elixir + Erlang (their Windows installers don't always add themselves to PATH)
+-- and ~/.local/bin (expert, the Elixir LSP).
+if is_win then
+  prepend([[C:\Program Files\Erlang OTP\bin]])
+  prepend([[C:\Program Files\Elixir\bin]])
+  prepend(vim.fs.joinpath(home, '.local', 'bin'))
+end
+
 -- dotnet tools (roslyn-language-server, vb-ls, csharpier) and cargo/rustup.
 prepend(vim.fs.joinpath(home, '.dotnet', 'tools'))
 prepend(vim.fs.joinpath(home, '.cargo', 'bin'))

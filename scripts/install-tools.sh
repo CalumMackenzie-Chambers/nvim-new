@@ -90,8 +90,39 @@ step 'dotnet tools'
 if have dotnet; then
   dotnet tool update -g roslyn-language-server --prerelease # C#, Razor/Blazor
   dotnet tool update -g csharpier
+  dotnet tool update -g fsautocomplete # F# LSP
+  dotnet tool update -g fantomas       # F# formatter
 else
   echo 'dotnet not found: install dotnet-sdk-10.0 (package manager) or dotnet-install.sh --channel 10.0'
+fi
+
+step 'Advent of Code languages: zig + zls, elixir + expert, ruby + ruby-lsp'
+# Keep zig and zls on the same minor version (0.17.x with 0.17.x).
+if have pacman; then
+  sudo pacman -S --needed --noconfirm zig zls elixir ruby
+elif have apt-get; then
+  sudo apt-get install -y elixir ruby-full
+  have zig || echo 'zig: unpack https://ziglang.org/download/ into ~/.local/share and link zig into ~/.local/bin'
+  have zls || echo 'zls: download the matching release from https://github.com/zigtools/zls/releases into ~/.local/bin'
+else
+  echo 'install zig, zls, elixir (with erlang) and ruby with your package manager (or mise/asdf)'
+fi
+if have gem; then gem install --user-install --no-document --conservative ruby-lsp; fi
+# expert (official Elixir LSP): checksum-verified release binary -> ~/.local/bin/expert
+if have curl && have sha256sum; then
+  tag=$(curl -fsSL https://api.github.com/repos/elixir-lang/expert/releases/latest | grep -m1 '"tag_name"' | cut -d'"' -f4)
+  if [ -n "$tag" ]; then
+    arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+    base="https://github.com/elixir-lang/expert/releases/download/$tag"
+    tmp=$(mktemp -d)
+    if curl -fsSL -o "$tmp/expert_linux_$arch" "$base/expert_linux_$arch" &&
+      curl -fsSL "$base/expert_checksums.txt" | grep " ./expert_linux_$arch\$" | sed 's| ./| |' | (cd "$tmp" && sha256sum -c --quiet -); then
+      install -m 755 "$tmp/expert_linux_$arch" "$HOME/.local/bin/expert" && echo "expert $tag"
+    else
+      echo 'expert: download or checksum failed, not installed'
+    fi
+    rm -rf "$tmp"
+  fi
 fi
 
 step 'neovim: plugins + treesitter parsers'

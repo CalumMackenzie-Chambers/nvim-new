@@ -21,6 +21,12 @@ local parsers = {
   'ron',
   'wgsl',
   'toml',
+  -- Advent of Code languages
+  'zig',
+  'fsharp',
+  'elixir',
+  'heex',
+  'ruby',
   -- misc
   'bash',
   'lua',

@@ -311,6 +311,48 @@ M.groups = {
       },
     },
   },
+  {
+    name = 'Zig (Advent of Code)',
+    fts = { 'zig' },
+    project = function(root)
+      return exists(vim.fs.joinpath(root, 'build.zig')) or glob(root, '*/day-*/main.zig')
+    end,
+    tools = {
+      { exe = 'zig', why = 'Zig compiler (zig run / zig test / zig fmt)', install = pkg('zig.zig', 'https://ziglang.org/download/') },
+      {
+        exe = 'zls',
+        why = 'Zig LSP (version must match zig: 0.17.x with 0.17.x)',
+        install = pkg('zigtools.zls', 'https://github.com/zigtools/zls/releases'),
+      },
+    },
+  },
+  {
+    name = 'F# (Advent of Code)',
+    fts = { 'fsharp' },
+    tools = {
+      { exe = 'dotnet', why = '.NET SDK (F# compiler)', install = pkg('Microsoft.DotNet.SDK.11', 'https://dot.net') },
+      { exe = 'fsautocomplete', why = 'F# LSP', install = 'dotnet tool install -g fsautocomplete' },
+      { exe = 'fantomas', why = 'F# format on save', install = 'dotnet tool install -g fantomas' },
+    },
+  },
+  {
+    name = 'Elixir (Advent of Code)',
+    fts = { 'elixir', 'heex' },
+    tools = {
+      { exe = 'erl', why = 'Erlang/OTP (Elixir runtime)', install = pkg('Erlang.ErlangOTP', 'erlang (package manager)') },
+      { exe = 'elixir', why = 'Elixir', install = pkg('Elixir.Elixir', 'elixir (package manager)') },
+      { exe = 'mix', why = 'mix format on save', install = pkg('Elixir.Elixir', 'elixir (package manager)') },
+      { exe = 'expert', why = 'Elixir LSP (official)', install = SCRIPT .. ' (GitHub release -> ~/.local/bin)' },
+    },
+  },
+  {
+    name = 'Ruby (Advent of Code)',
+    fts = { 'ruby' },
+    tools = {
+      { exe = 'ruby', why = 'Ruby', install = pkg('RubyInstallerTeam.Ruby.4.0', 'ruby (package manager)') },
+      { exe = 'ruby-lsp', why = 'Ruby LSP', install = 'gem install ruby-lsp' },
+    },
+  },
 }
 
 -- Drop Windows-only groups elsewhere (and the `false` slots of OS-specific tools).

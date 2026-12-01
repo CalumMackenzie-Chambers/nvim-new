@@ -22,6 +22,9 @@ return {
         graphql = web,
         cs = { 'csharpier' },
         rust = { 'rustfmt' },
+        zig = { 'zigfmt' },
+        fsharp = { 'fantomas' },
+        elixir = { 'mix' },
         -- WebForms markup: prettier and the html LSP both mangle <% %>.
         aspx = { lsp_format = 'never' },
         -- VB: the webforms server's formatter (Visual Studio's rules) rather

@@ -1,7 +1,7 @@
 -- Format-on-save policy (used by lua/plugins/conform.lua).
 -- Format on save only where the project has opted in to that formatter, so
 -- shared repos without one (eComV4) never get whole-file reformat diffs.
--- rustfmt and stylua are the norm for Rust / this config, so always run.
+-- rustfmt, stylua, zig fmt, fantomas and mix format are the norm for their languages, so always run.
 local function file_contains(path, needle)
   if not vim.uv.fs_stat(path) then
     return false
@@ -15,6 +15,15 @@ local opted_in = {
     return true
   end,
   stylua = function()
+    return true
+  end,
+  zigfmt = function()
+    return true
+  end,
+  fantomas = function()
+    return true
+  end,
+  mix = function()
     return true
   end,
   prettier = function(buf)
