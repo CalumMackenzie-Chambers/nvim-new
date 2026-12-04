@@ -117,7 +117,7 @@ return {
         },
       },
       diagnostics = { enable = true, show_on_dirs = true },
-      filters = { dotfiles = false, custom = { '^.git$' } },
+      filters = { dotfiles = false, git_ignored = false, custom = { '^.git$' } },
       actions = { open_file = { quit_on_open = true } },
       on_attach = function(buf)
         api.config.mappings.default_on_attach(buf)
