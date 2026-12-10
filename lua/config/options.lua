@@ -31,7 +31,7 @@ opt.shiftwidth = 4
 opt.shortmess:append({ W = true, I = true, c = true })
 opt.showmode = false
 opt.sidescrolloff = 8
-opt.signcolumn = 'yes:2'
+opt.signcolumn = 'yes' -- diagnostic icons; git bars sit right of the numbers (util/git.lua)
 opt.ignorecase = true
 opt.smartcase = true
 opt.smartindent = true

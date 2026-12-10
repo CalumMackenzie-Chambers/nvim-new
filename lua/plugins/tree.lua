@@ -78,6 +78,7 @@ return {
     vim.g.loaded_netrwPlugin = 1
 
     local api = require('nvim-tree.api')
+    local icons = require('util.icons')
     require('nvim-tree').setup({
       hijack_cursor = true,
       sync_root_with_cwd = true,
@@ -86,6 +87,23 @@ return {
       renderer = {
         group_empty = true,
         indent_markers = { enable = true },
+        -- Like the old neo-tree setup: changed files get a coloured name and
+        -- a git symbol on the far right; folders keep their normal colour.
+        highlight_git = 'name',
+        icons = {
+          git_placement = 'right_align',
+          glyphs = {
+            git = {
+              unstaged = vim.trim(icons.git.LineModified),
+              staged = icons.git.FileStaged,
+              unmerged = icons.git.FileUnmerged,
+              renamed = vim.trim(icons.git.FileRenamed),
+              untracked = icons.git.FileUntracked,
+              deleted = vim.trim(icons.git.FileDeleted),
+              ignored = icons.git.FileIgnored,
+            },
+          },
+        },
         decorators = {
           'Git',
           'Open',
@@ -109,6 +127,15 @@ return {
       end,
     })
     lsp_rename_hooks(api)
+
+    -- highlight_git = 'name' colours folders too; keep folder names plain.
+    local function plain_folders()
+      for _, kind in ipairs({ 'Deleted', 'Dirty', 'Ignored', 'Merge', 'New', 'Renamed', 'Staged' }) do
+        vim.api.nvim_set_hl(0, 'NvimTreeGitFolder' .. kind .. 'HL', { link = 'NvimTreeFolderName' })
+      end
+    end
+    plain_folders()
+    vim.api.nvim_create_autocmd('ColorScheme', { callback = plain_folders })
 
     vim.keymap.set('n', '<leader>e', function()
       api.tree.toggle({ find_file = true, focus = true })
