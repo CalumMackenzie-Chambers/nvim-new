@@ -79,4 +79,15 @@ function M.set(lines, opts)
   return #all, nerrors
 end
 
+-- Most lines the quickfix window opens with; fewer entries give a shorter window.
+M.max_height = 8
+
+--- Open the quickfix list at the bottom, sized to its entries (at most max_height),
+--- with a fixed height so other splits opening and closing don't stretch it.
+function M.open()
+  local count = #vim.fn.getqflist()
+  vim.cmd(('botright %dcopen'):format(math.max(1, math.min(count, M.max_height))))
+  vim.wo.winfixheight = true
+end
+
 return M

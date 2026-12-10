@@ -110,7 +110,7 @@ vim.api.nvim_create_autocmd('FileType', {
           end
           local items = vim.lsp.util.locations_to_items(locations, client.offset_encoding)
           vim.fn.setqflist({}, ' ', { title = 'webforms ' .. method:match('/(%w+)$'), items = items })
-          vim.cmd('botright copen')
+          require('runner.quickfix').open()
         end, 0)
       end
     end

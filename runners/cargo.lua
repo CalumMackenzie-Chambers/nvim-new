@@ -41,6 +41,53 @@ local function cargo(name, args, opts)
   }
 end
 
+-- Aliases from <workspace>/.cargo/config.toml (or config), e.g. `dev = "run --features dev"`.
+-- Only the simple `name = "..."` and `name = ["...", ...]` forms are read.
+---@return { name: string, expands: string }[]
+local function aliases(dir)
+  local out = {}
+  for _, file in ipairs({ 'config.toml', 'config' }) do
+    local path = vim.fs.joinpath(dir, '.cargo', file)
+    local ok, lines = pcall(vim.fn.readfile, path)
+    if ok and vim.uv.fs_stat(path) then
+      local in_alias = false
+      for _, line in ipairs(lines) do
+        local section = line:match('^%s*%[([^%]]+)%]')
+        if section then
+          in_alias = vim.trim(section) == 'alias'
+        elseif in_alias and not line:match('^%s*#') then
+          local name, value = line:match('^%s*([%w_-]+)%s*=%s*(.-)%s*$')
+          if name then
+            local expands = value:match('^"(.-)"') or value:match("^'(.-)'")
+            if not expands and value:match('^%[') then
+              local parts = {}
+              for part in value:gmatch('"(.-)"') do
+                table.insert(parts, part)
+              end
+              expands = table.concat(parts, ' ')
+            end
+            if expands then
+              table.insert(out, { name = name, expands = expands })
+            end
+          end
+        end
+      end
+      return out -- cargo prefers config.toml when both exist
+    end
+  end
+  return out
+end
+
+local builtin = {
+  cargo('cargo run', { 'run', '--message-format=short' }, { default = true, efm = efm_errors }),
+  cargo('cargo run --release', { 'run', '--release', '--message-format=short' }, { efm = efm_errors }),
+  cargo('cargo build', { 'build', '--message-format=short' }),
+  cargo('cargo check', { 'check', '--all-targets', '--message-format=short' }),
+  cargo('cargo clippy', { 'clippy', '--all-targets', '--message-format=short' }),
+  cargo('cargo test', { 'test', '--message-format=short' }),
+  cargo('cargo doc --open', { 'doc', '--open' }, { efm = false }),
+}
+
 return {
   name = 'cargo',
   match = function(root)
@@ -50,13 +97,22 @@ return {
     local file = vim.api.nvim_buf_get_name(0)
     return file ~= '' and vim.fs.root(file, 'Cargo.toml') ~= nil
   end,
-  commands = {
-    cargo('cargo run', { 'run', '--message-format=short' }, { default = true, efm = efm_errors }),
-    cargo('cargo run --release', { 'run', '--release', '--message-format=short' }, { efm = efm_errors }),
-    cargo('cargo build', { 'build', '--message-format=short' }),
-    cargo('cargo check', { 'check', '--all-targets', '--message-format=short' }),
-    cargo('cargo clippy', { 'clippy', '--all-targets', '--message-format=short' }),
-    cargo('cargo test', { 'test', '--message-format=short' }),
-    cargo('cargo doc --open', { 'doc', '--open' }, { efm = false }),
-  },
+  commands = function(root)
+    local file = vim.api.nvim_buf_get_name(0)
+    local dir = crate_root({ root = root, file = vim.bo.buftype == '' and file or '' })
+    local cmds = vim.list_extend({}, builtin)
+    for _, a in ipairs(aliases(dir)) do
+      -- Skip --message-format when the alias ends in `--` (e.g. `run -p x --`): it would reach the program.
+      local words = vim.split(a.expands, '%s+', { trimempty = true })
+      local runs = words[1] == 'run' or words[1] == 'r'
+      local args = { a.name }
+      if not vim.tbl_contains(words, '--') then
+        table.insert(args, '--message-format=short')
+      end
+      local cmd = cargo('cargo ' .. a.name, args, { efm = runs and efm_errors or nil })
+      cmd.desc = a.expands
+      table.insert(cmds, cmd)
+    end
+    return cmds
+  end,
 }

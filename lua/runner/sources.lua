@@ -4,6 +4,7 @@
 --   1. <root>/.neovim/run.lua   (per repo, gated by vim.secure trust prompt)
 --   2. <config>/runners/*.lua   (global, alphabetical; applied when match/markers say so)
 --   3. <root>/.neovim/run.json  (legacy format)
+-- A spec's `commands` may be a list or a function(root) returning one.
 local M = {}
 
 M.dir = vim.fs.joinpath(vim.fn.stdpath('config'), 'runners')
@@ -126,7 +127,15 @@ function M.commands(root)
   local srcs = M.sources(root)
   local out, seen = {}, {}
   for _, src in ipairs(srcs) do
-    for _, cmd in ipairs(src.spec.commands or {}) do
+    local list = src.spec.commands
+    if type(list) == 'function' then
+      local ok, res = pcall(list, root)
+      if not ok then
+        vim.notify(('runner: %s commands failed\n%s'):format(src.path, res), vim.log.levels.ERROR)
+      end
+      list = ok and res or nil
+    end
+    for _, cmd in ipairs(list or {}) do
       if cmd.name and not seen[cmd.name] then
         seen[cmd.name] = true
         local copy = vim.tbl_extend('force', {}, cmd)

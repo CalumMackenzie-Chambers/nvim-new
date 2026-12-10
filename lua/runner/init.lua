@@ -3,6 +3,7 @@
 -- Command sets come from <config>/runners/*.lua, <root>/.neovim/run.lua and the legacy
 -- <root>/.neovim/run.json (see runner/sources.lua). A command is:
 --   name         string (unique; used by :Run <name>)
+--   desc         optional note shown after the name in the picker
 --   cmd          string | string[] | fun(ctx): string|string[]
 --                (a string is run through cmd.exe /c, or sh -c elsewhere)
 --   cwd          directory to run in, relative to the root (default: root)
@@ -82,7 +83,7 @@ local function execute(cmd, ctx)
           summary = ('%s, %d quickfix entries (%d errors)'):format(summary, count, errors)
           local win = vim.api.nvim_get_current_win()
           job.close() -- the quickfix list replaces the output split; <leader>ro brings it back
-          vim.cmd('botright copen')
+          quickfix.open()
           if vim.api.nvim_win_is_valid(win) then
             vim.api.nvim_set_current_win(win)
           end
@@ -104,7 +105,8 @@ local function run_cmd(cmd, root, file)
 end
 
 local function label(cmd)
-  return ('%s%s  [%s]'):format(cmd.name, cmd.default and ' (default)' or '', cmd.source_name)
+  local desc = cmd.desc and ('  (%s)'):format(cmd.desc) or ''
+  return ('%s%s%s  [%s]'):format(cmd.name, desc, cmd.default and ' (default)' or '', cmd.source_name)
 end
 
 --- Pick a command and run it.
