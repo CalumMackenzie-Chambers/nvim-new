@@ -62,7 +62,15 @@ end
 map('n', '<C-h>', '<C-w>h', { noremap = true })
 map('n', '<C-j>', '<C-w>j', { noremap = true })
 map('n', '<C-k>', '<C-w>k', { noremap = true })
-map('n', '<C-l>', '<C-w>l', { noremap = true })
+-- <C-l> is also Neovim 0.13's "clear multicursors" key: do that first if any.
+local mcursor_ns = vim.api.nvim_create_namespace('nvim.multicursor')
+vim.keymap.set('n', '<C-l>', function()
+  if #vim.api.nvim_buf_get_extmarks(0, mcursor_ns, 0, -1, { limit = 1 }) > 0 then
+    vim.api.nvim_buf_clear_namespace(0, mcursor_ns, 0, -1)
+  else
+    vim.cmd(vim.v.count1 .. 'wincmd l')
+  end
+end, { desc = 'Clear multicursors / window right' })
 
 -- Resize windows with crtl + arrows
 map('n', '<C-Up>', ':resize +2<CR>', { noremap = true })
